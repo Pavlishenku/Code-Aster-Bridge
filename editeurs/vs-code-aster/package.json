@@ -1,0 +1,611 @@
+{
+  "name": "vs-code-aster",
+  "displayName": "VS Code Aster",
+  "version": "1.15.1",
+  "description": "VS Code extension for code_aster",
+  "publisher": "simvia",
+  "license": "GPL-3.0",
+  "author": {
+    "name": "Simvia SAS",
+    "url": "https://simvia.tech"
+  },
+  "contributors": [
+    {
+      "name": "Hadrien Riols",
+      "email": "hadrien.riols@gmail.com"
+    },
+    {
+      "name": "Basile Marchand",
+      "email": "basile.marchand@simvia.tech"
+    },
+    {
+      "name": "Ulysse Bouchet",
+      "email": "ulysse.bouchet@simvia.tech",
+      "url": "https://ulyssebouchet.fr"
+    }
+  ],
+  "repository": "https://github.com/simvia-tech/vs-code-aster",
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "icon": "media/images/icone-code-aster.png",
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:export"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "vs-code-aster.exportDoc",
+        "title": "Edit export file",
+        "icon": {
+          "light": "./media/images/icone-edit.svg",
+          "dark": "./media/images/icone-edit.svg"
+        }
+      },
+      {
+        "command": "vs-code-aster.run-aster",
+        "title": "Run with code_aster",
+        "icon": {
+          "light": "./media/images/icone-rocket.svg",
+          "dark": "./media/images/icone-rocket.svg"
+        }
+      },
+      {
+        "command": "vs-code-aster.meshViewer",
+        "title": "Open visualizer",
+        "icon": {
+          "light": "./media/images/icone-eye.svg",
+          "dark": "./media/images/icone-eye.svg"
+        }
+      },
+      {
+        "command": "vs-code-aster.resultsViewer",
+        "title": "Open results viewer",
+        "category": "VS Code Aster",
+        "icon": "$(graph-line)"
+      },
+      {
+        "command": "vs-code-aster.generateStudy",
+        "title": "Generate study from scenario (beta)",
+        "category": "VS Code Aster",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "vs-code-aster.validateStudy",
+        "title": "Validate Current Study",
+        "category": "VS Code Aster",
+        "icon": {
+          "light": "./media/images/icone-validate.svg",
+          "dark": "./media/images/icone-validate.svg"
+        }
+      },
+      {
+        "command": "vs-code-aster.restartLSPServer",
+        "title": "Restart the LSP server for code_aster",
+        "icon": "$(sync~spin)"
+      },
+      {
+        "command": "vs-code-aster.showCatalogInfo",
+        "title": "Show code_aster catalog info"
+      },
+      {
+        "command": "vs-code-aster.selectCaveVersion",
+        "title": "Select code_aster version (cave)"
+      },
+      {
+        "command": "vs-code-aster.runSetup",
+        "title": "Run code_aster setup checks"
+      },
+      {
+        "command": "vs-code-aster.locateInstall",
+        "title": "Locate code_aster install (native, without cave)"
+      },
+      {
+        "command": "vs-code-aster.sidebar.refresh",
+        "title": "Refresh code_aster panel",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "vs-code-aster.commandBrowser.search",
+        "title": "Search code_aster commands",
+        "icon": "$(search)"
+      },
+      {
+        "command": "vs-code-aster.commandBrowser.openDoc",
+        "title": "Open code_aster command documentation"
+      },
+      {
+        "command": "vs-code-aster.commandBrowser.focus",
+        "title": "Focus code_aster command browser"
+      },
+      {
+        "command": "vs-code-aster.addToMedExtensions",
+        "title": "Open as MED mesh",
+        "icon": {
+          "light": "./media/images/icone-med.svg",
+          "dark": "./media/images/icone-med.svg"
+        }
+      }
+    ],
+    "languages": [
+      {
+        "id": "comm",
+        "aliases": [
+          "code_aster (comm)"
+        ],
+        "extensions": [
+          ".comm",
+          ".com",
+          ".com0",
+          ".com1",
+          ".com2",
+          ".com3",
+          ".com4",
+          ".com5",
+          ".com6",
+          ".com7",
+          ".com8",
+          ".com9"
+        ],
+        "icon": {
+          "light": "./media/images/icone-code-aster.svg",
+          "dark": "./media/images/icone-code-aster.svg"
+        },
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "export",
+        "aliases": [
+          "code_aster (export)"
+        ],
+        "extensions": [
+          ".export"
+        ],
+        "icon": {
+          "light": "./media/images/icone-rocket.svg",
+          "dark": "./media/images/icone-rocket.svg"
+        },
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "med",
+        "aliases": [
+          "MED"
+        ],
+        "extensions": [
+          ".med",
+          ".mmed",
+          ".rmed"
+        ],
+        "icon": {
+          "light": "./media/images/icone-med.svg",
+          "dark": "./media/images/icone-med.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "comm",
+        "scopeName": "source.comm",
+        "path": "./syntaxes/comm.tmLanguage.json"
+      },
+      {
+        "language": "export",
+        "scopeName": "source.export",
+        "path": "./syntaxes/export.tmLanguage.json"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vs-code-aster",
+          "title": "code_aster",
+          "icon": "./media/images/activity-bar-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "vs-code-aster": [
+        {
+          "id": "vs-code-aster.sidebar",
+          "name": "code_aster",
+          "icon": "./media/images/activity-bar-icon.svg"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "vs-code-aster.medViewer",
+        "displayName": "MED Mesh Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.med"
+          },
+          {
+            "filenamePattern": "*.mmed"
+          },
+          {
+            "filenamePattern": "*.rmed"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "editor.action.commentLine",
+        "key": "ctrl+shift+;",
+        "when": "editorTextFocus && editorLangId == comm"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "vs-code-aster.commandBrowser.search",
+          "when": "view == vs-code-aster.sidebar",
+          "group": "navigation@1"
+        },
+        {
+          "command": "vs-code-aster.sidebar.refresh",
+          "when": "view == vs-code-aster.sidebar",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "vs-code-aster.exportDoc",
+          "when": "resourceFilename =~ /\\.export$/",
+          "group": "navigation"
+        },
+        {
+          "command": "vs-code-aster.run-aster",
+          "when": "resourceFilename =~ /\\.export$/",
+          "group": "navigation"
+        },
+        {
+          "command": "vs-code-aster.meshViewer",
+          "when": "resourceFilename =~ /\\.(comm|com[0-9])$/",
+          "group": "navigation"
+        },
+        {
+          "command": "vs-code-aster.validateStudy",
+          "when": "resourceFilename =~ /\\.(comm|com[0-9])$/ || resourceFilename =~ /\\.export$/",
+          "group": "navigation"
+        },
+        {
+          "command": "vs-code-aster.addToMedExtensions",
+          "when": "vs-code-aster.canConvertActiveToMed",
+          "group": "navigation"
+        },
+        {
+          "command": "vs-code-aster.resultsViewer",
+          "when": "activeCustomEditorId == vs-code-aster.medViewer",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "vs-code-aster.addToMedExtensions",
+          "when": "!explorerResourceIsFolder && resourceLangId != med && resourceLangId != comm && resourceLangId != export",
+          "group": "navigation@99"
+        },
+        {
+          "command": "vs-code-aster.resultsViewer",
+          "when": "resourceExtname =~ /^\\.(r?med|mmed)$/",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configurationDefaults": {
+      "[comm]": {
+        "editor.wordBasedSuggestions": "off"
+      }
+    },
+    "configuration": {
+      "title": "VS Code Aster",
+      "type": "object",
+      "properties": {
+        "vs-code-aster.commFileExtensions": {
+          "order": 0,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".comm",
+            ".com",
+            ".com0",
+            ".com1",
+            ".com2",
+            ".com3",
+            ".com4",
+            ".com5",
+            ".com6",
+            ".com7",
+            ".com8",
+            ".com9"
+          ],
+          "markdownDescription": "Specifies the file extensions to be recognized as Code Aster command files. Default includes `.comm`, `.com`, and `.com0`-`.com9`. You can customize this list as needed."
+        },
+        "vs-code-aster.medFileExtensions": {
+          "order": 0,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".med",
+            ".mmed",
+            ".rmed"
+          ],
+          "markdownDescription": "Specifies the file extensions to be recognized as MED mesh/result files. code_aster may also write MED data under numeric extensions matching the I/O unit (e.g. `.21`, `.71`). Add such extensions here to apply the MED icon and language association. Extensions listed here are automatically written to `files.associations`."
+        },
+        "vs-code-aster.aliasForRun": {
+          "order": 1,
+          "type": "string",
+          "default": "cave run",
+          "markdownDescription": "Command that launches a study. The **Run** button executes `<alias> file.export` in a terminal opened in the `.export` folder. Examples: `cave run` (default: Docker image managed by cave), `run_aster` (native install whose `bin/` is on PATH), `/opt/aster/bin/run_aster` or `%LOCALAPPDATA%\\code_aster\\bin\\run_aster.bat` (full path to the launcher; with the Windows installer use the `bin\\run_aster.bat` at the install root, it sets up the environment). Run **Locate code_aster install** from the Command Palette to fill this automatically from an install folder."
+        },
+        "vs-code-aster.pythonExecutablePath": {
+          "order": 2,
+          "type": "string",
+          "default": "python3",
+          "markdownDescription": "Python executable that runs the language server (3.10 or later; its libraries ship with the extension, nothing to install). Leave `python3` to let the extension find one: the `py` launcher on Windows, then `python3` and `python`."
+        },
+        "vs-code-aster.formatter": {
+          "order": 2.6,
+          "type": "string",
+          "default": "ruff",
+          "markdownDescription": "Formatter for `.comm` files. Use `ruff` (default) to format via `python -m ruff format` using the interpreter at `#vs-code-aster.pythonExecutablePath#`, `off` to disable formatting, or any custom shell command (e.g. `black - -q`) that reads source on stdin and writes the formatted result to stdout."
+        },
+        "vs-code-aster.exportAutoComments": {
+          "order": 2.7,
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Insert the \"generated by VS Code Aster\" header and the section comments (`# Simulation parameters`, `# Input files`, `# Output files`) when saving or formatting `.export` files. When disabled, these comments are removed; your own comments are kept."
+        },
+        "vs-code-aster.asterCatalogPath": {
+          "order": 2.5,
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Optional path to the `code_aster` Python package of a local install: the directory that contains `Cata/`, typically `<install>/lib/aster/code_aster` on Linux or `%LOCALAPPDATA%\\code_aster\\codeaster-dist\\lib\\aster\\code_aster` with the Windows installer. The language server reads completions, signatures and diagnostics from it. When empty, the extension auto-detects the cave-selected version and extracts the catalog from the corresponding Docker image; if that fails, it falls back to the bundled catalog. Run **Locate code_aster install** from the Command Palette to fill this automatically from an install folder."
+        },
+        "vs-code-aster.maxRunLogs": {
+          "order": 3,
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "markdownDescription": "Number of run logs to keep per project in `.vs-code-aster/run_logs/`. Older logs are deleted when a new run starts."
+        },
+        "vs-code-aster.viewer.hiddenObjectOpacity": {
+          "order": 10,
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 0.5,
+          "markdownDescription": "Opacity of objects hidden via the eye button in the mesh viewer (0 = fully invisible, 0.5 = 50% visible as a ghost)."
+        },
+        "vs-code-aster.viewer.edgeThresholdMultiplier": {
+          "order": 11.5,
+          "type": "number",
+          "default": 1,
+          "minimum": 0.25,
+          "maximum": 5,
+          "markdownDescription": "Sensitivity of the threshold-based mesh edge display (see `#vs-code-aster.viewer.edgeMode#`). Higher values reveal mesh edges from farther away."
+        },
+        "vs-code-aster.viewer.edgeMode": {
+          "order": 11,
+          "type": "string",
+          "default": "threshold",
+          "enum": [
+            "gradual",
+            "threshold",
+            "show",
+            "hide"
+          ],
+          "enumDescriptions": [
+            "Mesh edges fade in as you zoom in, scaled by mesh density. When zoomed out, large meshes may appear very flat as outer edges are mostly hidden. Performance is impacted.",
+            "Mesh edges appear abruptly at a zoom level based on mesh density. When zoomed out, large meshes may appear slightly flat as outer edges are hidden. Performance is not impacted.",
+            "Mesh edges are always visible. Large meshes will appear almost entirely black when zoomed out. Performance is impacted.",
+            "Mesh edges are always hidden. All shapes will look slightly flat regardless of zoom level or mesh size."
+          ],
+          "markdownDescription": "Controls how the wireframe edges drawn on each cell of the mesh are displayed in the viewer. Does not affect edge groups (1D named entities from the .med file — see `#vs-code-aster.viewer.edgeGroupThickness#`)."
+        },
+        "vs-code-aster.viewer.groupTransparency": {
+          "order": 15,
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0,
+          "maximum": 0.5,
+          "markdownDescription": "Opacity of the parent mesh when a sub-group is highlighted (0 = invisible, 0.5 = semi-visible)."
+        },
+        "vs-code-aster.viewer.edgeGroupThickness": {
+          "order": 12,
+          "type": "integer",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 10,
+          "markdownDescription": "Line width (in pixels) used to render edge groups (1D named entities from the .med file) in the mesh viewer. Independent from the wireframe edges drawn on mesh cells (see `#vs-code-aster.viewer.edgeMode#`)."
+        },
+        "vs-code-aster.viewer.edgeGroupDepthOffset": {
+          "order": 13,
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Render edge groups above the mesh surface to avoid z-fighting (flickering lines). Disable if edge groups appear offset from their true position."
+        },
+        "vs-code-aster.viewer.nodeGroupSize": {
+          "order": 14,
+          "type": "number",
+          "default": 1,
+          "minimum": 0.25,
+          "maximum": 4,
+          "markdownDescription": "Multiplier applied to the size of node-group points in the mesh viewer. Points still scale with zoom; this controls their base size."
+        },
+        "vs-code-aster.viewer.sidebarSort": {
+          "order": 19,
+          "type": "string",
+          "default": "natural",
+          "enum": [
+            "natural",
+            "size"
+          ],
+          "enumDescriptions": [
+            "Sort groups alphabetically (natural order).",
+            "Sort groups by cell count, largest first — useful to spot dominant groups on big meshes."
+          ],
+          "markdownDescription": "Order used for groups in the mesh viewer sidebar."
+        },
+        "vs-code-aster.viewer.groupByKind": {
+          "order": 20,
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Bucket groups by kind in the mesh viewer sidebar (volumes, then faces, then edges, then nodes). When disabled, all groups of an object are shown in a single list sorted by `#vs-code-aster.viewer.sidebarSort#`."
+        },
+        "vs-code-aster.viewer.groupArrowKeys": {
+          "order": 21,
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "In the mesh viewer, after clicking a group, the Up and Down arrow keys highlight the previous or next group of the sidebar instead."
+        },
+        "vs-code-aster.viewer.showOrientationWidget": {
+          "order": 16,
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the orientation axes widget in the bottom-right corner of the viewer."
+        },
+        "vs-code-aster.viewer.showFps": {
+          "order": 16.5,
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show the frame rate (frames drawn per second) under the element counter of the mesh viewer. The view is only redrawn while it changes, so it reads idle otherwise."
+        },
+        "vs-code-aster.viewer.showBoundingBox": {
+          "order": 17,
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show a bounding box with X/Y/Z tick marks and values around the loaded meshes in the viewer."
+        },
+        "vs-code-aster.viewer.showWireframe": {
+          "order": 18,
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Render meshes in wireframe mode instead of solid surfaces."
+        },
+        "vs-code-aster.viewer.dreamBackground": {
+          "order": 22,
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Cosmetic animated EDF orange and blue light blobs slowly breathing behind the mesh. Purely decorative — does not affect mesh lighting."
+        },
+        "vs-code-aster.viewer.autoRotate": {
+          "order": 23,
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Automatically rotate the view around the current vertical axis like a turntable."
+        },
+        "vs-code-aster.viewer.autoRotateSpeed": {
+          "order": 24,
+          "type": "number",
+          "default": 15,
+          "minimum": 5,
+          "maximum": 180,
+          "markdownDescription": "Default auto-rotation speed in degrees per second (between `5` and `180`). Transient overrides from the toolbar popover are not persisted."
+        },
+        "vs-code-aster.viewer.autoRotateReverse": {
+          "order": 25,
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Default auto-rotation direction. When enabled, the view rotates the opposite way by default. Transient overrides from the toolbar popover are not persisted."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build:webview && npm run package",
+    "compile": "npm run check-types && npm run lint && node esbuild.js",
+    "watch": "npm-run-all -p watch:esbuild watch:tsc watch:webview",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "watch:webview:viewer": "vite build --config webviews/viewer/vite.config.ts --watch",
+    "watch:webview:export": "vite build --config webviews/export/vite.config.ts --watch",
+    "watch:webview:study": "vite build --config webviews/study/vite.config.ts --watch",
+    "watch:webview:validation": "vite build --config webviews/validation/vite.config.ts --watch",
+    "watch:webview:results": "vite build --config webviews/results/vite.config.ts --watch",
+    "watch:webview": "npm-run-all -p watch:webview:viewer watch:webview:export watch:webview:study watch:webview:validation watch:webview:results",
+    "build:webview:viewer": "vite build --config webviews/viewer/vite.config.ts",
+    "build:webview:export": "vite build --config webviews/export/vite.config.ts",
+    "build:webview:study": "vite build --config webviews/study/vite.config.ts",
+    "build:webview:validation": "vite build --config webviews/validation/vite.config.ts",
+    "build:webview:results": "vite build --config webviews/results/vite.config.ts",
+    "build:webview": "npm-run-all build:webview:viewer build:webview:export build:webview:study build:webview:validation build:webview:results",
+    "package": "npm run check-types && npm run lint && node esbuild.js --production",
+    "check-types": "tsc --noEmit",
+    "check-types:test": "tsc --noEmit --project tsconfig.test.json",
+    "lint": "eslint src",
+    "test": "npm run test:vitest && npm run test:py",
+    "test:all": "npm run test:vitest && npm run test:py && npm run test:integration",
+    "test:vitest": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:webview": "vitest run --project viewer --project export --project study --project validation --project results",
+    "test:watch": "vitest",
+    "test:scenario": "vitest run --project unit src/scenario",
+    "test:scenario:update": "UPDATE_GOLDENS=1 vitest run --project unit src/scenario",
+    "test:coverage": "vitest run --coverage",
+    "pretest:integration": "npm run build:webview && node esbuild.js && tsc -p tests/integration/tsconfig.json",
+    "test:integration": "node ./out-test/integration/runTests.js",
+    "test:integration:headless": "xvfb-run -a --server-args=\"-screen 0 1280x1024x24\" npm run test:integration",
+    "test:py": "python3 -m pytest python/tests -q",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.2.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/svelte": "^5.4.1",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.7",
+    "@types/vscode": "^1.101.0",
+    "@typescript-eslint/eslint-plugin": "^8.31.1",
+    "@typescript-eslint/parser": "^8.31.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vscode/test-electron": "^3.0.0",
+    "esbuild": "^0.28.1",
+    "eslint": "^10.5.0",
+    "glob": "^15.0.0",
+    "happy-dom": "^21.0.4",
+    "html-to-image": "^1.11.13",
+    "husky": "^9.1.7",
+    "mocha": "^12.0.3",
+    "npm-run-all": "^4.1.5",
+    "prettier": "^3.10.2",
+    "prettier-plugin-svelte": "^4.1.1",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.4.5",
+    "svelte-dnd-action": "^0.9.69",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.16",
+    "vitest": "^5.1.2",
+    "vscode-languageclient": "^12.0.0"
+  },
+  "dependencies": {
+    "@kitware/vtk.js": "^38.2.2",
+    "h5wasm": "^0.10.3",
+    "tailwindcss": "^4.1.17"
+  },
+  "overrides": {
+    "serialize-javascript": "^7.1.3",
+    "diff": "^8.0.3",
+    "vscode-languageclient": {
+      "minimatch": "^11.0.8"
+    },
+    "mocha": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8"
+    }
+  }
+}

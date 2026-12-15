@@ -1,0 +1,113 @@
+{
+  "scopeName": "source.comm",
+  "name": "Code_Aster.comm",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#constants" },
+    { "include": "#assignments" },
+    { "include": "#function-call" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            { "name": "constant.character.escape", "match": "\\\\." }
+          ]
+        },
+        {
+          "name": "string.quoted.single",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            { "name": "constant.character.escape", "match": "\\\\." }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric",
+          "match": "\\b\\d+(\\.\\d+)?([eE][+-]?\\d+)?\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language",
+          "match": "\\b(None|True|False)\\b"
+        }
+      ]
+    },
+    "assignments": {
+      "patterns": [
+        {
+          "match": "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=(?!=)",
+          "captures": {
+            "1": { "name": "variable.other.readwrite" }
+          }
+        }
+      ]
+    },
+    "function-call": {
+      "begin": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(\\()",
+      "beginCaptures": {
+        "1": { "name": "entity.name.function" },
+        "2": { "name": "punctuation.section.arguments.begin" }
+      },
+      "end": "\\)",
+      "endCaptures": {
+        "0": { "name": "punctuation.section.arguments.end" }
+      },
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#numbers" },
+        { "include": "#constants" },
+        { "include": "#keyword-arg" },
+        { "include": "#function-call" },
+        { "include": "#parens" }
+      ]
+    },
+    "parens": {
+      "begin": "\\(",
+      "end": "\\)",
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#numbers" },
+        { "include": "#constants" },
+        { "include": "#keyword-arg" },
+        { "include": "#function-call" },
+        { "include": "#parens" }
+      ]
+    },
+    "keyword-arg": {
+      "patterns": [
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\b(?=\\s*=(?!=))",
+          "captures": {
+            "1": { "name": "variable.parameter" }
+          }
+        }
+      ]
+    }
+  },
+  "fileTypes": ["comm"],
+  "uuid": "d1ddf65d-bf75-4d20-880f-c16d7ac7a999"
+}

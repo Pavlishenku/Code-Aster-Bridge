@@ -1,0 +1,859 @@
+# coding=utf-8
+# --------------------------------------------------------------------
+# Copyright (C) 1991 - 2026 - EDF - www.code-aster.org
+# This file is part of code_aster.
+#
+# code_aster is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# code_aster is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with code_aster.  If not, see <http://www.gnu.org/licenses/>.
+# --------------------------------------------------------------------
+#
+DEBUT(CODE="OUI", ERREUR=_F(ALARME="EXCEPTION"), DEBUG=_F(SDVERI="NON"))
+# SDVERI='NON' car la verification est trop couteuse en CPU
+import numpy as NU
+
+mail = LIRE_MAILLAGE(UNITE=20, FORMAT="ASTER")
+
+modele = AFFE_MODELE(
+    MAILLAGE=mail, AFFE=_F(GROUP_MA=("GAC", "RESSORT"), PHENOMENE="MECANIQUE", MODELISATION="DIS_T")
+)
+
+Pesanteur = 10.0
+Raidxyz = 2.0
+Masse = 15.0
+#
+Kress = 500.0
+Tfin = 10.0
+#
+carael = AFFE_CARA_ELEM(
+    MODELE=modele,
+    DISCRET=(
+        _F(GROUP_MA="RESSORT", REPERE="LOCAL", CARA="K_T_D_L", VALE=(Kress, Kress, Kress)),
+        _F(GROUP_MA="RESSORT", CARA="M_T_D_L", VALE=(0.0,)),
+        _F(GROUP_MA="RESSORT", CARA="A_T_D_L", VALE=(0.0, 0.0, 0.0)),
+        _F(GROUP_MA="GAC", REPERE="LOCAL", CARA="K_T_D_L", VALE=(Raidxyz, Raidxyz, Raidxyz)),
+        _F(GROUP_MA="GAC", CARA="M_T_D_L", VALE=(Masse,)),
+        _F(GROUP_MA="GAC", CARA="A_T_D_L", VALE=(0.0, 0.0, 0.0)),
+    ),
+)
+charge = AFFE_CHAR_MECA(
+    MODELE=modele,
+    PESANTEUR=_F(GROUP_MA="GAC", GRAVITE=Pesanteur, DIRECTION=(1.0, 0.0, 0.0)),
+    DDL_IMPO=(_F(GROUP_NO="PT2", DX=0.0, DY=0.0, DZ=0.0), _F(GROUP_NO="PT3", DY=0.0, DZ=0.0)),
+)
+FDeplT = FORMULE(
+    VALE="0.25*sin(2.0*pi*INST)+0.10*sin(2.0*pi*1.5*INST)+0.10*sin(2.0*pi*3.0*INST)",
+    NOM_PARA="INST",
+)
+pas = 1.0 / (4.0 * 10.0)
+lsignal = DEFI_LIST_REEL(DEBUT=0.0, INTERVALLE=(_F(JUSQU_A=Tfin, PAS=pas),))
+DeplT = CALC_FONC_INTERP(
+    FONCTION=FDeplT,
+    LIST_PARA=lsignal,
+    NOM_PARA="INST",
+    PROL_GAUCHE="CONSTANT",
+    PROL_DROITE="CONSTANT",
+    INTERPOL="LIN",
+)
+CLdepl = AFFE_CHAR_MECA_F(MODELE=modele, DDL_IMPO=(_F(GROUP_NO="PT3", DX=DeplT),))
+#
+ldepla = NU.array([0.00, 2.00, 5.00, 7.000, 9.500, 13.000, 16.000, 200.000]) / 10.0
+lforce = NU.array([4.00, 4.00, 4.50, 4.000, 3.750, 3.500, 3.000, 3.000]) * 100.0
+# Raideur variable
+lraide = NU.array([2.00, 2.00, 1.80, 1.400, 1.400, 1.350, 1.330, 1.330]) * 1000.0
+# Amortissement
+lamort = NU.array([1.00, 1.00, 1.00, 0.800, 0.800, 0.700, 0.600, 0.600]) * 2.0
+
+fctfx = DEFI_FONCTION(NOM_PARA="DX", ABSCISSE=ldepla, ORDONNEE=lforce)
+fctrd = DEFI_FONCTION(NOM_PARA="DX", ABSCISSE=ldepla, ORDONNEE=lraide)
+fctam = DEFI_FONCTION(NOM_PARA="DX", ABSCISSE=ldepla, ORDONNEE=lamort)
+
+grilleac = DEFI_MATERIAU(
+    INFO=2,
+    DIS_CHOC_ENDO=_F(
+        FX=fctfx, RIGI_NOR=fctrd, AMOR_NOR=fctam, DIST_1=0.0, DIST_2=0.0, CRIT_AMOR="INCLUS"
+    ),
+)
+
+chmat = AFFE_MATERIAU(MAILLAGE=mail, AFFE=_F(GROUP_MA="GAC", MATER=grilleac))
+#
+# --------------------------------------------------------------------
+pas1 = 0.005
+l_inst1 = DEFI_LIST_REEL(DEBUT=0.0, INTERVALLE=(_F(JUSQU_A=Tfin, PAS=pas1),))
+
+resu1 = DYNA_NON_LINE(
+    MODELE=modele,
+    CHAM_MATER=chmat,
+    CARA_ELEM=carael,
+    EXCIT=(_F(CHARGE=charge), _F(CHARGE=CLdepl)),
+    COMPORTEMENT=(_F(GROUP_MA="GAC", RELATION="CHOC_ENDO", RESI_INTE=1.0e-12),),
+    INCREMENT=_F(LIST_INST=l_inst1),
+    SCHEMA_TEMPS=_F(SCHEMA="NEWMARK", FORMULATION="DEPLACEMENT"),
+    CONVERGENCE=_F(RESI_REFE_RELA=1.0e-08, EFFORT_REFE=1.0),
+    NEWTON=_F(REAC_INCR=1, MATRICE="TANGENTE", REAC_ITER=1),
+    ARCHIVAGE=_F(LIST_INST=l_inst1),
+)
+
+# --------------------------------------------------------------------
+pas2 = 0.010
+l_inst2 = DEFI_LIST_REEL(DEBUT=0.0, INTERVALLE=(_F(JUSQU_A=Tfin, PAS=pas2),))
+
+resu2 = DYNA_NON_LINE(
+    MODELE=modele,
+    CHAM_MATER=chmat,
+    CARA_ELEM=carael,
+    EXCIT=(_F(CHARGE=charge), _F(CHARGE=CLdepl)),
+    COMPORTEMENT=(_F(GROUP_MA="GAC", RELATION="CHOC_ENDO", RESI_INTE=1.0e-12),),
+    INCREMENT=_F(LIST_INST=l_inst2),
+    SCHEMA_TEMPS=_F(SCHEMA="NEWMARK", FORMULATION="DEPLACEMENT"),
+    CONVERGENCE=_F(RESI_REFE_RELA=1.0e-08, EFFORT_REFE=1.0),
+    NEWTON=_F(REAC_INCR=1, MATRICE="TANGENTE", REAC_ITER=1),
+    ARCHIVAGE=_F(LIST_INST=l_inst2),
+)
+#
+DEPL11 = RECU_FONCTION(RESULTAT=resu1, NOM_CHAM="DEPL", NOM_CMP="DX", GROUP_NO="PT1")
+FORC_1 = RECU_FONCTION(RESULTAT=resu1, NOM_CHAM="SIEF_ELGA", NOM_CMP="N", GROUP_MA="GAC", POINT=1)
+PCUM_1 = RECU_FONCTION(RESULTAT=resu1, NOM_CHAM="VARI_ELGA", NOM_CMP="V1", GROUP_MA="GAC", POINT=1)
+#
+DEPL12 = RECU_FONCTION(RESULTAT=resu2, NOM_CHAM="DEPL", NOM_CMP="DX", GROUP_NO="PT1")
+FORC_2 = RECU_FONCTION(RESULTAT=resu2, NOM_CHAM="SIEF_ELGA", NOM_CMP="N", GROUP_MA="GAC", POINT=1)
+PCUM_2 = RECU_FONCTION(RESULTAT=resu2, NOM_CHAM="VARI_ELGA", NOM_CMP="V1", GROUP_MA="GAC", POINT=1)
+#
+# INST             DEPL              FORC              PCUM
+Resultat1 = [
+    1.1000000000e-01,
+    8.6804086791e-02,
+    0.0000000000e00,
+    0.0000000000e00,
+    1.4000000000e-01,
+    1.4616570063e-01,
+    -9.2331401255e01,
+    0.0000000000e00,
+    2.0000000000e-01,
+    2.8020636982e-01,
+    -3.6041273964e02,
+    0.0000000000e00,
+    2.1000000000e-01,
+    2.9984067466e-01,
+    -3.9653222219e02,
+    1.4588034994e-03,
+    3.0000000000e-01,
+    3.8470262742e-01,
+    -4.1406179011e02,
+    7.1570162318e-02,
+    3.7000000000e-01,
+    3.2688908370e-01,
+    -3.0174488243e02,
+    7.1570162318e-02,
+    4.5000000000e-01,
+    1.8583895024e-01,
+    -2.7720600261e01,
+    7.1570162318e-02,
+    4.6000000000e-01,
+    1.6791092139e-01,
+    0.0000000000e00,
+    7.1570162318e-02,
+    1.0300000000e00,
+    1.7013904018e-01,
+    0.0000000000e00,
+    7.1570162318e-02,
+    1.1000000000e00,
+    3.3462912278e-01,
+    -3.1678179591e02,
+    7.1570162318e-02,
+    1.1800000000e00,
+    4.2152409592e-01,
+    -4.2044557306e02,
+    1.0232928985e-01,
+    1.2200000000e00,
+    3.9921911972e-01,
+    -3.7766158256e02,
+    1.0232928985e-01,
+    1.3000000000e00,
+    2.5057711364e-01,
+    -9.2545915132e01,
+    1.0232928985e-01,
+    1.3300000000e00,
+    1.8532111068e-01,
+    0.0000000000e00,
+    1.0232928985e-01,
+    1.6800000000e00,
+    2.2344169572e-01,
+    -4.0496477733e01,
+    1.0232928985e-01,
+    1.7000000000e00,
+    2.3669709399e-01,
+    -6.5922141888e01,
+    1.0232928985e-01,
+    1.7700000000e00,
+    2.5027018739e-01,
+    -9.1957188679e01,
+    1.0232928985e-01,
+    1.8600000000e00,
+    1.8487463410e-01,
+    0.0000000000e00,
+    1.0232928985e-01,
+    2.2300000000e00,
+    1.9344636710e-01,
+    0.0000000000e00,
+    1.0232928985e-01,
+    2.2400000000e00,
+    2.2387361516e-01,
+    -4.1324958210e01,
+    1.0232928985e-01,
+    2.3900000000e00,
+    5.2790037305e-01,
+    -4.3797914842e02,
+    1.9081502029e-01,
+    2.5100000000e00,
+    3.3797969634e-01,
+    -8.7059642569e01,
+    1.9085211567e-01,
+    2.5200000000e00,
+    3.0881135245e-01,
+    -3.3176426901e01,
+    1.9085211567e-01,
+    3.1200000000e00,
+    2.6139482670e-01,
+    0.0000000000e00,
+    1.9085211567e-01,
+    3.1400000000e00,
+    3.5488162897e-01,
+    -1.1828289213e02,
+    1.9085211567e-01,
+    3.1500000000e00,
+    4.0115751731e-01,
+    -2.0376918786e02,
+    1.9085211567e-01,
+    3.1600000000e00,
+    4.4612581220e-01,
+    -2.8683994227e02,
+    1.9085211567e-01,
+    3.1700000000e00,
+    4.8905209081e-01,
+    -3.6613844261e02,
+    1.9085211567e-01,
+    3.1800000000e00,
+    5.2923712823e-01,
+    -4.3133610712e02,
+    1.9529399897e-01,
+    3.1900000000e00,
+    5.6613934077e-01,
+    -4.3804864585e02,
+    2.2540989818e-01,
+    3.2000000000e00,
+    5.9950099095e-01,
+    -4.4293046755e02,
+    2.5257007195e-01,
+    3.3800000000e00,
+    5.7402529024e-01,
+    -1.7868668600e02,
+    3.5780727001e-01,
+    3.4000000000e00,
+    5.1833168794e-01,
+    -9.3057063268e01,
+    3.5780727001e-01,
+    4.2100000000e00,
+    5.0755791804e-01,
+    -7.6492254856e01,
+    3.5780727001e-01,
+    4.2300000000e00,
+    5.9883399388e-01,
+    -2.1683038376e02,
+    3.5780727001e-01,
+    4.2700000000e00,
+    7.5643529645e-01,
+    -4.0402717196e02,
+    3.8281836932e-01,
+    4.4600000000e00,
+    7.1753646895e-01,
+    -1.2850998645e02,
+    5.2574362149e-01,
+    4.4800000000e00,
+    6.4707255714e-01,
+    -2.9860509917e01,
+    5.2574362149e-01,
+    5.2100000000e00,
+    7.1925332940e-01,
+    -1.3091359107e02,
+    5.2574362149e-01,
+    5.2300000000e00,
+    8.3372053226e-01,
+    -2.9116767508e02,
+    5.2574362149e-01,
+    5.2600000000e00,
+    9.7796314797e-01,
+    -3.7508432080e02,
+    6.1004577597e-01,
+    5.4500000000e00,
+    9.6839477532e-01,
+    -9.4980387060e01,
+    7.9974759408e-01,
+    5.4700000000e00,
+    8.9475247133e-01,
+    0.0000000000e00,
+    7.9974759408e-01,
+    6.2800000000e00,
+    1.0271502401e00,
+    -1.7627457398e02,
+    7.9974759408e-01,
+    6.3000000000e00,
+    1.1712698853e00,
+    -3.5544020166e02,
+    8.1400543627e-01,
+    6.3100000000e00,
+    1.2368282670e00,
+    -3.5176114145e02,
+    8.8050644771e-01,
+    6.5000000000e00,
+    1.4442344366e00,
+    -9.1463408315e01,
+    1.2757693730e00,
+    6.5100000000e00,
+    1.3992067308e00,
+    -3.1310284529e01,
+    1.2757693730e00,
+    7.3400000000e00,
+    1.5317890424e00,
+    -2.0842879515e02,
+    1.2757693730e00,
+    7.3500000000e00,
+    1.6100578767e00,
+    -3.0433283675e02,
+    1.2821835267e00,
+    7.3600000000e00,
+    1.6828213065e00,
+    -2.9336891013e02,
+    1.3623631198e00,
+    7.3700000000e00,
+    1.7498324927e00,
+    -2.9230921365e02,
+    1.4300511291e00,
+    7.4900000000e00,
+    2.0506516948e00,
+    -2.7397117833e02,
+    1.7446583276e00,
+    7.5400000000e00,
+    1.8807213951e00,
+    -4.7963879700e01,
+    1.7446583276e00,
+    7.5500000000e00,
+    1.8281071780e00,
+    0.0000000000e00,
+    1.7446583276e00,
+    8.3900000000e00,
+    2.0155943169e00,
+    -2.2734486570e02,
+    1.7446583276e00,
+    8.4000000000e00,
+    2.1271939475e00,
+    -2.8704482791e02,
+    1.8113707687e00,
+    8.4100000000e00,
+    2.2313361960e00,
+    -2.8796718053e02,
+    1.9148195189e00,
+    8.5300000000e00,
+    2.7704371062e00,
+    -2.8317728058e02,
+    2.4575218576e00,
+    8.5700000000e00,
+    2.6211234145e00,
+    -8.4590070607e01,
+    2.4575218576e00,
+    8.5800000000e00,
+    2.5595410739e00,
+    -2.6855577157e00,
+    2.4575218576e00,
+    9.4700000000e00,
+    2.7799951514e00,
+    -2.8719609452e02,
+    2.4640582383e00,
+    9.4800000000e00,
+    2.8818040743e00,
+    -2.8837632704e02,
+    2.5649797682e00,
+    9.4900000000e00,
+    2.9735618145e00,
+    -2.8960803810e02,
+    2.6558114100e00,
+    9.5800000000e00,
+    3.2904290094e00,
+    -2.8026812924e02,
+    2.9797010927e00,
+    9.5900000000e00,
+    3.2651901269e00,
+    -2.4670041541e02,
+    2.9797010927e00,
+    9.6000000000e00,
+    3.2279178053e00,
+    -1.9712822770e02,
+    2.9797010927e00,
+    9.6100000000e00,
+    3.1790181664e00,
+    -1.3209170796e02,
+    2.9797010927e00,
+    9.6200000000e00,
+    3.1190561364e00,
+    -5.2342208151e01,
+    2.9797010927e00,
+]
+Instant = Resultat1[0::4]
+Deplace = Resultat1[1::4]
+Force = Resultat1[2::4]
+Pcumul = Resultat1[3::4]
+motclef = {}
+motclef["VALEUR"] = []
+for ii in range(len(Instant)):
+    # Pour Force
+    if abs(Force[ii]) > 1.0:
+        motclef["VALEUR"].append(
+            _F(FONCTION=FORC_1, NOM_PARA="INST", VALE_PARA=Instant[ii], VALE_CALC=Force[ii])
+        )
+    else:
+        motclef["VALEUR"].append(
+            _F(
+                FONCTION=FORC_1,
+                NOM_PARA="INST",
+                VALE_PARA=Instant[ii],
+                VALE_CALC=Force[ii],
+                CRITERE="ABSOLU",
+            )
+        )
+    # Pour Pcumul
+    if abs(Pcumul[ii]) > 0.001:
+        motclef["VALEUR"].append(
+            _F(FONCTION=PCUM_1, NOM_PARA="INST", VALE_PARA=Instant[ii], VALE_CALC=Pcumul[ii])
+        )
+    else:
+        motclef["VALEUR"].append(
+            _F(
+                FONCTION=PCUM_1,
+                NOM_PARA="INST",
+                VALE_PARA=Instant[ii],
+                VALE_CALC=Pcumul[ii],
+                CRITERE="ABSOLU",
+            )
+        )
+    # Pour Deplace
+    if abs(Deplace[ii]) > 0.001:
+        motclef["VALEUR"].append(
+            _F(FONCTION=DEPL11, NOM_PARA="INST", VALE_PARA=Instant[ii], VALE_CALC=Deplace[ii])
+        )
+    else:
+        motclef["VALEUR"].append(
+            _F(
+                FONCTION=DEPL11,
+                NOM_PARA="INST",
+                VALE_PARA=Instant[ii],
+                VALE_CALC=Deplace[ii],
+                CRITERE="ABSOLU",
+            )
+        )
+TEST_FONCTION(**motclef)
+#
+# INST             DEPL              FORC              PCUM
+Resultat2 = [
+    1.1000000000e-01,
+    8.6799114482e-02,
+    0.0000000000e00,
+    0.0000000000e00,
+    1.4000000000e-01,
+    1.4601173195e-01,
+    -9.2023463891e01,
+    0.0000000000e00,
+    2.0000000000e-01,
+    2.7974915680e-01,
+    -3.5949831359e02,
+    0.0000000000e00,
+    2.1000000000e-01,
+    2.9936260117e-01,
+    -3.9644993533e02,
+    1.0540246550e-03,
+    3.0000000000e-01,
+    3.8437250395e-01,
+    -4.1410376901e02,
+    7.1246809162e-02,
+    3.7000000000e-01,
+    3.2688136095e-01,
+    -3.0239833142e02,
+    7.1246809162e-02,
+    4.5000000000e-01,
+    1.8602790460e-01,
+    -2.8719706168e01,
+    7.1246809162e-02,
+    4.6000000000e-01,
+    1.6807636697e-01,
+    0.0000000000e00,
+    7.1246809162e-02,
+    1.0300000000e00,
+    1.7000692708e-01,
+    0.0000000000e00,
+    7.1246809162e-02,
+    1.1000000000e00,
+    3.3455550691e-01,
+    -3.1730921660e02,
+    7.1246809162e-02,
+    1.1800000000e00,
+    4.2157395642e-01,
+    -4.2044852531e02,
+    1.0237356362e-01,
+    1.2200000000e00,
+    3.9941971329e-01,
+    -3.7795444610e02,
+    1.0237356362e-01,
+    1.3000000000e00,
+    2.5115938373e-01,
+    -9.3576137617e01,
+    1.0237356362e-01,
+    1.3300000000e00,
+    1.8593699846e-01,
+    0.0000000000e00,
+    1.0237356362e-01,
+    1.6800000000e00,
+    2.2243734241e-01,
+    -3.8484357158e01,
+    1.0237356362e-01,
+    1.7000000000e00,
+    2.3574106313e-01,
+    -6.4002239166e01,
+    1.0237356362e-01,
+    1.7700000000e00,
+    2.4997021652e-01,
+    -9.1295194631e01,
+    1.0237356362e-01,
+    1.8600000000e00,
+    1.8578180493e-01,
+    0.0000000000e00,
+    1.0237356362e-01,
+    2.2300000000e00,
+    1.9439582665e-01,
+    0.0000000000e00,
+    1.0237356362e-01,
+    2.2400000000e00,
+    2.2465623168e-01,
+    -4.2740411221e01,
+    1.0237356362e-01,
+    2.3900000000e00,
+    5.2644421136e-01,
+    -4.3775428998e02,
+    1.8960471233e-01,
+    2.5100000000e00,
+    3.3643957229e-01,
+    -8.6565631797e01,
+    1.8960471233e-01,
+    2.5200000000e00,
+    3.0735125967e-01,
+    -3.2801231474e01,
+    1.8960471233e-01,
+    3.1200000000e00,
+    2.6221888461e-01,
+    0.0000000000e00,
+    1.8960471233e-01,
+    3.1400000000e00,
+    3.5537524363e-01,
+    -1.2156474047e02,
+    1.8960471233e-01,
+    3.1500000000e00,
+    4.0142661596e-01,
+    -2.0668223935e02,
+    1.8960471233e-01,
+    3.1600000000e00,
+    4.4615255823e-01,
+    -2.8934992436e02,
+    1.8960471233e-01,
+    3.1700000000e00,
+    4.8882409763e-01,
+    -3.6822042321e02,
+    1.8960471233e-01,
+    3.1800000000e00,
+    5.2876159042e-01,
+    -4.3129455023e02,
+    1.9488273490e-01,
+    3.1900000000e00,
+    5.6545001242e-01,
+    -4.3797159019e02,
+    2.2482481115e-01,
+    3.2000000000e00,
+    5.9860403929e-01,
+    -4.4320219900e02,
+    2.5178473909e-01,
+    3.3800000000e00,
+    5.7086507292e-01,
+    -1.7732801568e02,
+    3.5588140696e-01,
+    3.4000000000e00,
+    5.1523699239e-01,
+    -9.1538290210e01,
+    3.5588140696e-01,
+    4.2100000000e00,
+    5.0652939160e-01,
+    -7.8109412672e01,
+    3.5588140696e-01,
+    4.2300000000e00,
+    5.9724626916e-01,
+    -2.1801314378e02,
+    3.5588140696e-01,
+    4.2700000000e00,
+    7.5379738292e-01,
+    -4.0469456494e02,
+    3.8068789455e-01,
+    4.4600000000e00,
+    7.1295703123e-01,
+    -1.2845847012e02,
+    5.2120098114e-01,
+    4.4800000000e00,
+    6.4266106575e-01,
+    -3.0044118444e01,
+    5.2120098114e-01,
+    5.2100000000e00,
+    7.1982999446e-01,
+    -1.3808061864e02,
+    5.2120098114e-01,
+    5.2300000000e00,
+    8.3340378111e-01,
+    -2.9708391995e02,
+    5.2120098114e-01,
+    5.2600000000e00,
+    9.7621869117e-01,
+    -3.7533561852e02,
+    6.0812182081e-01,
+    5.4500000000e00,
+    9.6119680141e-01,
+    -9.2657447992e01,
+    7.9426550355e-01,
+    5.4700000000e00,
+    8.8763744161e-01,
+    0.0000000000e00,
+    7.9426550355e-01,
+    6.2800000000e00,
+    1.0255911209e00,
+    -1.8180278807e02,
+    7.9426550355e-01,
+    6.3000000000e00,
+    1.1685658834e00,
+    -3.5570336007e02,
+    8.1118424271e-01,
+    6.3100000000e00,
+    1.2336125007e00,
+    -3.5205642680e02,
+    8.7716263772e-01,
+    6.5000000000e00,
+    1.4344303131e00,
+    -9.0940514472e01,
+    1.2663853100e00,
+    6.5100000000e00,
+    1.3893547165e00,
+    -3.0698060819e01,
+    1.2663853100e00,
+    7.3400000000e00,
+    1.5310012966e00,
+    -2.2000531744e02,
+    1.2663853100e00,
+    7.3500000000e00,
+    1.6085665287e00,
+    -3.0466620317e02,
+    1.2804602062e00,
+    7.3600000000e00,
+    1.6806647315e00,
+    -2.9380663101e02,
+    1.3599020805e00,
+    7.3700000000e00,
+    1.7470122148e00,
+    -2.9238738041e02,
+    1.4271720791e00,
+    7.4900000000e00,
+    2.0412374740e00,
+    -2.7304569227e02,
+    1.7359399610e00,
+    7.5400000000e00,
+    1.8701443170e00,
+    -4.5491793520e01,
+    1.7359399610e00,
+    7.5500000000e00,
+    1.8174339230e00,
+    0.0000000000e00,
+    1.7359399610e00,
+    8.3900000000e00,
+    2.0136900227e00,
+    -2.3640758205e02,
+    1.7359399610e00,
+    8.4000000000e00,
+    2.1244774515e00,
+    -2.8713165842e02,
+    1.8085889865e00,
+    8.4100000000e00,
+    2.2278764430e00,
+    -2.8805258363e02,
+    1.9112955530e00,
+    8.5300000000e00,
+    2.7598467314e00,
+    -2.8309460217e02,
+    2.4469936471e00,
+    8.5700000000e00,
+    2.6094814417e00,
+    -8.3108766845e01,
+    2.4469936471e00,
+    8.5800000000e00,
+    2.5477931372e00,
+    -1.0633218642e00,
+    2.4469936471e00,
+    9.4700000000e00,
+    2.7747189314e00,
+    -2.8726244680e02,
+    2.4587321293e00,
+    9.4800000000e00,
+    2.8759565143e00,
+    -2.8844053333e02,
+    2.5590839328e00,
+    9.4900000000e00,
+    2.9671645470e00,
+    -2.8966953882e02,
+    2.6493679013e00,
+    9.5800000000e00,
+    3.2804687687e00,
+    -2.8066382249e02,
+    2.9694433383e00,
+    9.5900000000e00,
+    3.2550385946e00,
+    -2.4684169096e02,
+    2.9694433383e00,
+    9.6000000000e00,
+    3.2176261821e00,
+    -1.9708318233e02,
+    2.9694433383e00,
+    9.6100000000e00,
+    3.1686404416e00,
+    -1.3193214739e02,
+    2.9694433383e00,
+    9.6200000000e00,
+    3.1086446861e00,
+    -5.2137792646e01,
+    2.9694433383e00,
+]
+Instant = Resultat2[0::4]
+Deplace = Resultat2[1::4]
+Force = Resultat2[2::4]
+Pcumul = Resultat2[3::4]
+motclef = {}
+motclef["VALEUR"] = []
+for ii in range(len(Instant)):
+    # Pour Force
+    if abs(Force[ii]) > 1.0:
+        motclef["VALEUR"].append(
+            _F(FONCTION=FORC_2, NOM_PARA="INST", VALE_PARA=Instant[ii], VALE_CALC=Force[ii])
+        )
+    else:
+        motclef["VALEUR"].append(
+            _F(
+                FONCTION=FORC_2,
+                NOM_PARA="INST",
+                VALE_PARA=Instant[ii],
+                VALE_CALC=Force[ii],
+                CRITERE="ABSOLU",
+            )
+        )
+    # Pour Pcumul
+    if abs(Pcumul[ii]) > 0.001:
+        motclef["VALEUR"].append(
+            _F(FONCTION=PCUM_2, NOM_PARA="INST", VALE_PARA=Instant[ii], VALE_CALC=Pcumul[ii])
+        )
+    else:
+        motclef["VALEUR"].append(
+            _F(
+                FONCTION=PCUM_2,
+                NOM_PARA="INST",
+                VALE_PARA=Instant[ii],
+                VALE_CALC=Pcumul[ii],
+                CRITERE="ABSOLU",
+            )
+        )
+    # Pour Deplace
+    if abs(Deplace[ii]) > 0.001:
+        motclef["VALEUR"].append(
+            _F(FONCTION=DEPL12, NOM_PARA="INST", VALE_PARA=Instant[ii], VALE_CALC=Deplace[ii])
+        )
+    else:
+        motclef["VALEUR"].append(
+            _F(
+                FONCTION=DEPL12,
+                NOM_PARA="INST",
+                VALE_PARA=Instant[ii],
+                VALE_CALC=Deplace[ii],
+                CRITERE="ABSOLU",
+            )
+        )
+TEST_FONCTION(**motclef)
+"""
+# Pour l'impression des courbes
+XInstant=DEFI_LIST_REEL(VALE=Instant)
+# LIST_PARA=XInstant,
+#
+UXAN_1=RECU_FONCTION(RESULTAT=resu1, NOM_CHAM='VARI_ELGA', NOM_CMP='V2',GROUP_MA='M1',POINT=1)
+DEPL31=RECU_FONCTION(RESULTAT=resu1, NOM_CHAM='DEPL',      NOM_CMP='DX',GROUP_NO='PT3',)
+VITE_1=RECU_FONCTION(RESULTAT=resu2, NOM_CHAM='VARI_ELGA', NOM_CMP='V3',GROUP_MA='M1',POINT=1)
+#
+UXAN_2=RECU_FONCTION(RESULTAT=resu2, NOM_CHAM='VARI_ELGA', NOM_CMP='V2',GROUP_MA='M1',POINT=1)
+DEPL32=RECU_FONCTION(RESULTAT=resu2, NOM_CHAM='DEPL',      NOM_CMP='DX',GROUP_NO='PT3',)
+VITE_2=RECU_FONCTION(RESULTAT=resu2, NOM_CHAM='VARI_ELGA', NOM_CMP='V3',GROUP_MA='M1',POINT=1)
+#
+fic_courbe = './REPE_OUT/sdnd109c_filtre_%04d.dat' % (int(pas1*1000))
+unite = DEFI_FICHIER(FICHIER = fic_courbe, ACTION='ASSOCIER', TYPE='ASCII',ACCES='NEW')
+IMPR_FONCTION(UNITE=unite, FORMAT='TABLEAU', SEPARATEUR=',', FORMAT_R='E17.10',
+    COURBE=(
+        _F(FONCTION=DEPL11, LIST_PARA=XInstant,),
+        _F(FONCTION=FORC_1, LIST_PARA=XInstant,),
+        _F(FONCTION=PCUM_1, LIST_PARA=XInstant,),
+    ),
+)
+DEFI_FICHIER(UNITE = unite, ACTION='LIBERER',)
+#
+fic_courbe = './REPE_OUT/sdnd109c_filtre_%04d.dat' % (int(pas2*1000))
+unite = DEFI_FICHIER(FICHIER = fic_courbe, ACTION='ASSOCIER', TYPE='ASCII',ACCES='NEW')
+IMPR_FONCTION(UNITE=unite, FORMAT='TABLEAU', SEPARATEUR=',', FORMAT_R='E17.10',
+    COURBE=(
+        _F(FONCTION=DEPL12, LIST_PARA=XInstant,),
+        _F(FONCTION=FORC_2, LIST_PARA=XInstant,),
+        _F(FONCTION=PCUM_2, LIST_PARA=XInstant,),
+    ),
+)
+DEFI_FICHIER(UNITE = unite, ACTION='LIBERER',)
+
+fic_courbe = './REPE_OUT/sdnd109c_%04d.dat' % (int(pas1*1000))
+unite = DEFI_FICHIER(FICHIER = fic_courbe, ACTION='ASSOCIER', TYPE='ASCII',ACCES='NEW')
+IMPR_FONCTION(UNITE=unite, FORMAT='TABLEAU', SEPARATEUR=',', FORMAT_R='E17.10',
+    COURBE=(
+        _F(FONCTION=DEPL11,),
+        _F(FONCTION=FORC_1,),
+        _F(FONCTION=PCUM_1,),
+        _F(FONCTION=VITE_1,),
+        _F(FONCTION=UXAN_1,),
+        _F(FONCTION=DEPL31,),
+    ),
+)
+DEFI_FICHIER(UNITE = unite, ACTION='LIBERER',)
+#
+fic_courbe = './REPE_OUT/sdnd109c_%04d.dat' % (int(pas2*1000))
+unite = DEFI_FICHIER(FICHIER = fic_courbe, ACTION='ASSOCIER', TYPE='ASCII',ACCES='NEW')
+IMPR_FONCTION(UNITE=unite, FORMAT='TABLEAU', SEPARATEUR=',', FORMAT_R='E17.10',
+    COURBE=(
+        _F(FONCTION=DEPL12,),
+        _F(FONCTION=FORC_2,),
+        _F(FONCTION=PCUM_2,),
+        _F(FONCTION=VITE_2,),
+        _F(FONCTION=UXAN_2,),
+        _F(FONCTION=DEPL32,),
+    ),
+)
+DEFI_FICHIER(UNITE = unite, ACTION='LIBERER',)
+"""
+FIN()

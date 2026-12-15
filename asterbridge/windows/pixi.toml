@@ -1,0 +1,66 @@
+# AsterBridge environments for Windows 64 bits (conda-forge), sequential,
+# following the conda-forge Windows recipe of code_aster 18.1: Intel ifx for
+# Fortran, clang-cl (MSVC ABI) for C and C++, MKL, sequential MUMPS of the ifx
+# ABI, no MPI and no PETSc. The Linux environment stays in ../../pixi.toml.
+#
+# - "build": compilers and development files, used by build.bat; Visual Studio
+#   Build Tools 2022 (C++ workload, Windows SDK) must be installed on the
+#   machine, the vs2022_win-64 activation finds them with vswhere.
+# - "runtime": what an installed AsterBridge needs to run, solved together with
+#   "build" (same versions), copied into the archive and the MSI by package.py.
+[workspace]
+name = "asterbridge-windows"
+channels = ["conda-forge"]
+platforms = ["win-64"]
+
+[dependencies]
+python = "3.14.*"
+numpy = ">=2.5,<2.6"
+scipy = "*"
+pyyaml = ">=6.0.3"
+intel-fortran-rt = "*"
+llvm-openmp = "*"
+mkl = "*"
+libblas = { version = ">=3.9.0", build = "*mkl" }
+liblapack = { version = ">=3.9.0", build = "*mkl" }
+mumps-seq = { version = "*", build = "ifx_*" }
+hdf5 = { version = ">=2.2,<3", build = "*nompi*" }
+libmed = { version = ">=4.2,<4.3", build = "*nompi*" }
+medcoupling = { version = ">=9.16,<9.17", build = "*nompi*" }
+metis = ">=5.1.0,<6"
+scotch = "*"
+mfront = ">=5.1.0,<6"
+mgis = ">=3.1.0,<4"
+libxml2 = "*"
+zlib = ">=1.3.1,<2"
+# optional Python modules of code_aster
+matplotlib = "*"
+
+[feature.build.dependencies]
+ipython = ">=9.0.2,<10"
+# compilers; the activation of Visual Studio Build Tools 2022, the version of the
+# GitHub Windows runners (windows-2025)
+vs2022_win-64 = "*"
+ifx_win-64 = "*"
+clang = "*"
+# development files
+mkl-devel = "*"
+mumps-seq-fortran-devel = { version = "*", build = "ifx_*" }
+libboost-devel = "*"
+libxml2-devel = "*"
+# developer tools
+cmake = "<4"
+setuptools = "*"
+pytest = "*"
+pandas = "*"
+sympy = "*"
+pygls = "==1.3.1"
+
+[feature.build.tasks]
+build = { cmd = "asterbridge\\windows\\build.bat", cwd = "../.." }
+test = { cmd = "asterbridge\\windows\\build.bat tests", cwd = "../.." }
+package = { cmd = "asterbridge\\windows\\build.bat package", cwd = "../.." }
+
+[environments]
+build = { features = ["build"], solve-group = "win" }
+runtime = { features = [], solve-group = "win" }

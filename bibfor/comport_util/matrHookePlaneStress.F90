@@ -1,0 +1,111 @@
+! --------------------------------------------------------------------
+! Copyright (C) 1991 - 2026 - EDF - www.code-aster.org
+! This file is part of code_aster.
+!
+! code_aster is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
+!
+! code_aster is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with code_aster.  If not, see <http://www.gnu.org/licenses/>.
+! --------------------------------------------------------------------
+!
+subroutine matrHookePlaneStress(materPara, &
+                                h, g, g1, &
+                                matr_elas)
+!
+    use MaterialPara_module
+    use MaterialPara_type
+    implicit none
+!
+#include "asterfort/assert.h"
+#include "asterfort/dpao2d.h"
+#include "asterfort/ElasticityMaterial_type.h"
+#include "asterfort/MaterialPara_type.h"
+#include "asterfort/utbtab.h"
+#include "asterfort/utmess.h"
+!
+    type(Material_Para), intent(in) :: materPara
+    real(kind=8), intent(in) :: h(3), g
+    real(kind=8), intent(in) :: g1
+    real(kind=8), intent(out) :: matr_elas(4, 4)
+!
+! --------------------------------------------------------------------------------------------------
+!
+! Hooke matrix for iso-parametric elements
+!
+! Plane stress
+!
+! --------------------------------------------------------------------------------------------------
+!
+! In  materPara        : parameters of material
+! In  h                : Hooke coefficients (all)
+! In  g                : shear ratio (Isotropic)
+! In  g1               : shear ratio (Orthotropic)
+! Out matr_elas        : Hooke matrix
+!
+! --------------------------------------------------------------------------------------------------
+!
+    integer(kind=8) :: irep, i, j, elasID
+    real(kind=8) :: matr_tran(4, 4), dorth(4, 4), work(4, 4), anglNaut(3)
+!
+! --------------------------------------------------------------------------------------------------
+!
+    elasID = materPara%elasID
+    anglNaut = materPara%lcsPara%lcsAngle
+
+    matr_elas = 0.d0
+    dorth = 0.d0
+    work = 0.d0
+
+! - Compute Hooke matrix
+    if (elasID .eq. ELAS_ISOT .or. elasID .eq. ELAS_VISC_ISOT) then
+        matr_elas(1, 1) = h(1)
+        matr_elas(1, 2) = h(2)
+        matr_elas(2, 1) = h(2)
+        matr_elas(2, 2) = h(1)
+        matr_elas(4, 4) = g
+
+    else if (elasID .eq. ELAS_ORTH .or. elasID .eq. ELAS_VISC_ORTH) then
+        if (.not. chckLCSDefine(materPara%lcsPara)) then
+            call utmess("F", "ALGORITH8_20")
+        end if
+        dorth(1, 1) = h(1)
+        dorth(1, 2) = h(2)
+        dorth(2, 2) = h(3)
+        dorth(2, 1) = dorth(1, 2)
+        dorth(4, 4) = g1
+
+! ----- Matrix from orthotropic basis to global 3D basis
+        call dpao2d(anglNaut, irep, matr_tran)
+
+! ----- Hooke matrix in global 3D basis
+        ASSERT((irep .eq. 1) .or. (irep .eq. 0))
+        if (irep .eq. 1) then
+            call utbtab('ZERO', 4, 4, dorth, matr_tran, work, matr_elas)
+        else if (irep .eq. 0) then
+            do i = 1, 4
+                do j = 1, 4
+                    matr_elas(i, j) = dorth(i, j)
+                end do
+            end do
+        end if
+
+    else if (elasID .eq. ELAS_ISTR) then
+        matr_elas(1, 1) = h(1)
+        matr_elas(1, 2) = h(2)
+        matr_elas(2, 1) = matr_elas(1, 2)
+        matr_elas(2, 2) = matr_elas(1, 1)
+        matr_elas(4, 4) = h(3)
+
+    else
+        ASSERT(ASTER_FALSE)
+    end if
+!
+end subroutine

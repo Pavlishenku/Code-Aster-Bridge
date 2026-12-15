@@ -1,0 +1,234 @@
+# --------------------------------------------------------------------
+# Copyright (C) 2026 - Anas Hafid
+# This file is part of a modified version of code_aster.
+#
+# code_aster is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# code_aster is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with code_aster.  If not, see <http://www.gnu.org/licenses/>.
+# --------------------------------------------------------------------
+
+"""Assemble the Windows distribution of AsterBridge.
+
+    python package.py snapshot <build prefix> <list>
+        record the files of the build environment before 'waf install'
+
+    python package.py assemble <build prefix> <list> <runtime prefix> <dest> <version>
+        copy the runtime environment and the files installed by 'waf install'
+        into <dest>, add the launchers, write <dest>.zip and the WiX source
+        <dest>.wxs of the per-user MSI
+
+The distribution is a conda environment: the launchers set CONDA_PREFIX to the
+folder of the distribution and extend PATH as 'conda activate' does, from which
+code_aster derives its own paths (run_aster.bat, profile.bat). The files
+installed by waf that still contain the build prefix are listed: they would not
+follow a move of the distribution.
+"""
+
+import hashlib
+import os
+import os.path as osp
+import shutil
+import sys
+import zipfile
+from xml.sax.saxutils import quoteattr
+
+ACTIVATE = r"""@echo off
+:: AsterBridge {version}: environment of the distribution in this folder
+set "ASTERBRIDGE_ROOT=%~dp0"
+set "ASTERBRIDGE_ROOT=%ASTERBRIDGE_ROOT:~0,-1%"
+set "CONDA_PREFIX=%ASTERBRIDGE_ROOT%"
+set "PATH=%CONDA_PREFIX%;%CONDA_PREFIX%\Library\mingw-w64\bin;%CONDA_PREFIX%\Library\usr\bin;%CONDA_PREFIX%\Library\bin;%CONDA_PREFIX%\Scripts;%PATH%"
+set PYTHONIOENCODING=UTF-8
+"""
+
+LAUNCHER = r"""@echo off
+setlocal
+call "%~dp0asterbridge_env.bat"
+call "%CONDA_PREFIX%\Library\bin\{target}" %*
+exit /b %ERRORLEVEL%
+"""
+
+CONSOLE = r"""@echo off
+call "%~dp0asterbridge_env.bat"
+echo AsterBridge {version}: run_aster etude.export, run_ctest -R abri
+cmd /k
+"""
+
+
+def listing(prefix):
+    """Relative paths of the files under prefix."""
+    files = set()
+    for root, _, names in os.walk(prefix):
+        for name in names:
+            files.add(osp.relpath(osp.join(root, name), prefix).replace("\\", "/"))
+    return files
+
+
+def snapshot(prefix, out):
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(sorted(listing(prefix))))
+
+
+def installed_files(prefix, before):
+    with open(before, encoding="utf-8") as f:
+        old = set(f.read().split("\n"))
+    new = listing(prefix) - old
+    # the build directory of pixi and caches are not part of the installation
+    return sorted(
+        p for p in new if not p.startswith(("conda-meta/", "pkgs/")) and "__pycache__" not in p
+    )
+
+
+def prefix_references(prefix, files):
+    """Installed text files that contain the build prefix."""
+    needles = {prefix, prefix.replace("\\", "/"), prefix.replace("\\", "\\\\")}
+    found = []
+    for rel in files:
+        path = osp.join(prefix, rel)
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            continue
+        if b"\0" in data[:4096]:
+            continue
+        text = data.decode("utf-8", errors="ignore")
+        if any(n in text for n in needles):
+            found.append(rel)
+    return found
+
+
+def component_id(rel):
+    return "c" + hashlib.sha1(rel.encode("utf-8")).hexdigest()[:24]
+
+
+def directory_tree(files):
+    tree = {}
+    for rel in files:
+        node = tree
+        for part in rel.split("/")[:-1]:
+            node = node.setdefault(part, {})
+        node.setdefault("", []).append(rel)
+    return tree
+
+
+def wxs_directories(node, path, out, indent):
+    pad = " " * indent
+    for rel in node.get("", []):
+        out.append(
+            f'{pad}<Component Id="{component_id(rel)}" Guid="*">'
+            f'<File Id="f{component_id(rel)[1:]}" Source={quoteattr(rel.replace("/", chr(92)))} />'
+            "</Component>"
+        )
+    for name in sorted(k for k in node if k):
+        sub = f"{path}/{name}" if path else name
+        out.append(f'{pad}<Directory Id="d{component_id(sub)[1:]}" Name={quoteattr(name)}>')
+        wxs_directories(node[name], sub, out, indent + 2)
+        out.append(f"{pad}</Directory>")
+
+
+def write_wxs(dest, files, version):
+    """WiX 4 source of a per-user MSI (no administrator rights): the files go
+    to %LOCALAPPDATA%\\Programs\\AsterBridge, the folder is appended to the
+    user PATH, a Start menu entry opens a console of the distribution. The file
+    sources are relative to <dest>, given to 'wix build' by '-bindpath'. The
+    files of a per-user installation lie in the user profile, where the ICE38,
+    ICE64 and ICE91 validations expect a registry key path and a RemoveFile
+    entry per folder: build.bat suppresses these three validations."""
+    body = []
+    wxs_directories(directory_tree(files), "", body, 8)
+    refs = "\n".join(f'      <ComponentRef Id="{component_id(rel)}" />' for rel in files)
+    text = f"""<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="AsterBridge" Manufacturer="AsterBridge" Version="{version}"
+           UpgradeCode="6f3c8a52-2b7e-4c1d-9e0a-7d41b5a8c903" Scope="perUser"
+           Compressed="yes" Language="1036">
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente d'AsterBridge est déjà installée." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" MaximumUncompressedMediaSize="1024" />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+      <Directory Id="INSTALLFOLDER" Name="AsterBridge">
+{chr(10).join(body)}
+        <Component Id="cUserPath" Guid="*">
+          <Environment Id="ePath" Name="PATH" Value="[INSTALLFOLDER]" Part="last"
+                       Action="set" System="no" Permanent="no" />
+          <RegistryValue Root="HKCU" Key="Software\\AsterBridge" Name="InstallDir"
+                         Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        </Component>
+      </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="cShortcut" Guid="*">
+        <Shortcut Id="sConsole" Name="AsterBridge" Description="Console AsterBridge"
+                  Target="[INSTALLFOLDER]asterbridge_console.bat" WorkingDirectory="PersonalFolder" />
+        <RegistryValue Root="HKCU" Key="Software\\AsterBridge" Name="Shortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Main" Title="AsterBridge">
+{refs}
+      <ComponentRef Id="cUserPath" />
+      <ComponentRef Id="cShortcut" />
+    </Feature>
+  </Package>
+</Wix>
+"""
+    with open(dest + ".wxs", "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def assemble(prefix, before, runtime, dest, version):
+    files = installed_files(prefix, before)
+    if not files:
+        sys.exit("error: no file installed by waf was found")
+    print(f"{len(files)} files installed by waf")
+    refs = prefix_references(prefix, files)
+    for rel in refs:
+        print("warning: the build prefix is written in", rel)
+
+    if osp.exists(dest):
+        shutil.rmtree(dest)
+    shutil.copytree(runtime, dest, ignore=shutil.ignore_patterns("conda-meta", "__pycache__"))
+    for rel in files:
+        target = osp.join(dest, rel)
+        os.makedirs(osp.dirname(target), exist_ok=True)
+        shutil.copy2(osp.join(prefix, rel), target)
+
+    with open(osp.join(dest, "asterbridge_env.bat"), "w", newline="\r\n") as f:
+        f.write(ACTIVATE.format(version=version))
+    for name in ("run_aster.bat", "run_ctest.bat"):
+        with open(osp.join(dest, name), "w", newline="\r\n") as f:
+            f.write(LAUNCHER.format(target=name))
+    with open(osp.join(dest, "asterbridge_console.bat"), "w", newline="\r\n") as f:
+        f.write(CONSOLE.format(version=version))
+
+    content = sorted(listing(dest))
+    with zipfile.ZipFile(dest + ".zip", "w", zipfile.ZIP_DEFLATED, allowZip64=True) as z:
+        top = osp.basename(dest)
+        for rel in content:
+            z.write(osp.join(dest, rel), f"{top}/{rel}")
+    write_wxs(dest, content, version)
+    print(f"{len(content)} files in {dest}.zip and {dest}.wxs")
+
+
+def main(argv):
+    if len(argv) == 4 and argv[1] == "snapshot":
+        snapshot(argv[2], argv[3])
+    elif len(argv) == 7 and argv[1] == "assemble":
+        assemble(*argv[2:])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

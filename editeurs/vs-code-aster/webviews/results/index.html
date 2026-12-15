@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src ${webview.cspSource} data:; script-src 'self' ${webview.cspSource}; style-src 'self' 'unsafe-inline' ${webview.cspSource};"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Results</title>
+  </head>
+  <body>
+    <div id="bar">
+      <label
+        >Result
+        <select id="result"></select
+      ></label>
+      <label
+        >Field
+        <select id="field"></select
+      ></label>
+      <label
+        >Component
+        <select id="comp"></select
+      ></label>
+      <label
+        >Step
+        <select id="step"></select
+      ></label>
+      <input id="stepRange" type="range" min="0" max="0" value="0" title="Step" />
+      <span class="sep"></span>
+      <label title="Minimum and maximum over all the steps"
+        ><input id="envelope" type="checkbox" /> Envelope</label
+      >
+      <label><input id="deformed" type="checkbox" checked /> Deformed</label>
+      <label title="Amplification of the displacements"
+        >&times;<input id="ampl" type="number" step="any"
+      /></label>
+      <label><input id="animate" type="checkbox" /> Animate</label>
+      <span class="sep"></span>
+      <label
+        >Labels
+        <select id="labels">
+          <option value="extremes">min / max</option>
+          <option value="all">all</option>
+          <option value="none">none</option>
+        </select>
+      </label>
+      <label title="Size of the diagrams and arrows"
+        >Size <input id="diag" type="range" min="10" max="250" value="70"
+      /></label>
+      <label><input id="axes" type="checkbox" /> Local axes</label>
+      <label><input id="nodes" type="checkbox" /> Nodes</label>
+      <span class="sep"></span>
+      <button data-view="X" title="Look along -X">X</button>
+      <button data-view="Y" title="Look along +Y">Y</button>
+      <button data-view="Z" title="Look from above">Z</button>
+      <button data-view="ISO" title="Isometric view">3D</button>
+      <button id="fit" title="Fit the structure in the view (double click)">Fit</button>
+    </div>
+    <div id="main">
+      <canvas id="view"></canvas>
+      <div id="tip" hidden></div>
+      <div id="status"></div>
+    </div>
+    <div id="evo" hidden>
+      <canvas id="series"></canvas>
+      <button id="closeEvo" title="Close">&times;</button>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

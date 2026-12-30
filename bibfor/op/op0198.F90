@@ -39,7 +39,9 @@ subroutine op0198()
 !     INST is the rank of the loaded node in the group; CALC_TRAFIC maps the
 !     ranks back to the node coordinates (influence surface).
 !     With EFFET (CALC_LIGNE_INFL), the influence lines of the given effects
-!     are computed by the Muller-Breslau principle instead (linfmb): a table.
+!     are computed by the Muller-Breslau principle instead (linfmb): a table;
+!     with EFFET (CALC_SURF_INFL), the influence surfaces of the effects, by
+!     one adjoint solution per effect (surfef): a table.
 !     Influence lines are then read with RECU_FONCTION (functions of INST);
 !     the generalized forces follow from CALC_CHAMP (EFGE_ELNO): the load
 !     being nodal, they are exact from the displacements.
@@ -79,6 +81,7 @@ subroutine op0198()
 #include "asterfort/rscrsd.h"
 #include "asterfort/rsexch.h"
 #include "asterfort/rsnoch.h"
+#include "asterfort/surfef.h"
 #include "asterfort/utmess.h"
 #include "asterfort/vtcrem.h"
 #include "asterfort/wkvect.h"
@@ -138,15 +141,18 @@ subroutine op0198()
         call utmess('F', 'SUPERVIS_7', sk=k16bid)
     end if
 !
-! - EFFET: influence lines of given effects by the Muller-Breslau principle
+! - EFFET: influence lines of given effects by the Muller-Breslau principle,
+!   influence surfaces by the adjoint solution
 !
-    if (.not. lsurf) then
-        call getfac('EFFET', neff)
-        if (neff .gt. 0) then
+    call getfac('EFFET', neff)
+    if (neff .gt. 0) then
+        if (lsurf) then
+            call surfef(raide, chmat, carael, grno, dire, resu)
+        else
             call linfmb(raide, chmat, carael, grno, dire, resu)
-            call jedema()
-            goto 999
         end if
+        call jedema()
+        goto 999
     end if
 !
 ! - Boundary conditions eliminated by AFFE_CHAR_CINE: zero imposed values

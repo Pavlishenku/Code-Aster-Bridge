@@ -40,8 +40,9 @@ subroutine ptka02(id, sk, e, a1, a2, &
 !      NEUTRE (LIEU GEOMETRIQUE DES CENTRES DE GRAVITES).
 !
 !    * REMARQUE FONDAMENTALE SUR LA VARIATION DE LA SECTION DROITE :
-!      DANS LE CAS DE SECTION AFFINE ON SUPPOSE QUE LA COMPOSANTE EN Y
-!      VARIE ALORS QUE CELLE SELON Z EST FIXE
+!      DANS LE CAS DE SECTION AFFINE ON SUPPOSE QUE LA DIMENSION SELON Z
+!      VARIE ALORS QUE CELLE SELON Y EST FIXE (HY, HZ1, HZ2) :
+!      IY EST DU TROISIEME DEGRE, IZ DU PREMIER DEGRE
 !
 !    * REMARQUE : LA MATRICE EST STOCKEE TRIANGULAIRE INFERIEURE DANS UN
 !      TABLEAU UNICOLONNE
@@ -168,7 +169,11 @@ subroutine ptka02(id, sk, e, a1, a2, &
 !     2.2) REMPLISSAGE DE LA MATRICE
 !
 !     2.2.1/  FLEXION DANS LE PLAN X0Y
-    k = id+2
+    if (id .eq. 2) then
+        k = 4
+    else
+        k = 1
+    end if
     call fun2(xiz, xiz2, phiy, xkk, q, &
               vt, k)
     sk(ip(2)+2) = e*xkk/xl3
@@ -188,11 +193,7 @@ subroutine ptka02(id, sk, e, a1, a2, &
     if (ist .eq. 3 .or. ist .eq. 6) goto 999
 !
 !     2.2.2/  FLEXION DANS LE PLAN X0Z
-    if (id .eq. 2) then
-        k = 4
-    else
-        k = 1
-    end if
+    k = id+2
 !
     call fun2(xiy, xiy2, phiz, xkk, q, &
               vt, k)

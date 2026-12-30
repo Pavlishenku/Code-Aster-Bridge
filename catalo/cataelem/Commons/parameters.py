@@ -247,6 +247,13 @@ PCOEFR = InputParameter(
 """,
 )
 
+PCOEFDY = InputParameter(
+    phys=PHY.NEUT_R,
+    comment="""  PCOEFDY : DERIVEES DE LA VITESSE (X1) ET DE L'ACCELERATION (X2) PAR
+           RAPPORT AU DEPLACEMENT DANS LE SCHEMA EN TEMPS
+""",
+)
+
 PCOGAIN = InputParameter(
     phys=PHY.SIEF_R,
     comment="""  PCOGAIN : CHAMP DE CONTRAINTES ELGA ANCIEN REPERE

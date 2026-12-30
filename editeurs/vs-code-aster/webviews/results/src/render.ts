@@ -5,11 +5,15 @@
  */
 import type { FieldPayload, MeshPayload } from '../../../src/med/resultsTypes';
 import { beamDisplacement, diagramDirection } from './core/beam';
+import type { Chain } from './core/chain';
 import { css, formatValue, niceTicks, rainbow } from './core/colors';
+import type { Place } from './core/extremes';
 import { beamValues, faceValues, nodeMotion, nodeValue } from './core/model';
 import type { Beam, Face, Scene, ValuePoint } from './core/model';
 import { projector } from './core/view';
 import type { Camera, Projector } from './core/view';
+import { withUnit } from './core/units';
+import type { Unit } from './core/units';
 import { add, scale } from './core/vec';
 import type { Vec3 } from './core/vec';
 
@@ -49,13 +53,14 @@ export interface DrawState {
   showNodes: boolean;
   /** colour range of isovalues */
   range?: [number, number];
+  /** unit of the values shown, the stored ones when absent */
+  unit?: Unit;
+  /** chain of the unfolded diagram */
+  chain?: Chain;
   highlight?: Picked;
 }
 
-export type Picked =
-  | { kind: 'beam'; beam: Beam; s: number }
-  | { kind: 'node'; node: number }
-  | { kind: 'face'; face: Face };
+export type Picked = Place;
 
 interface ScreenBeam {
   beam: Beam;
@@ -124,7 +129,9 @@ export function valueRange(
     // element fields colour the faces only: the beams carry diagrams
     st.scene.faces.forEach((fc) => faceValues(f, fc, st.comp).forEach(take));
   }
-  return [lo, hi];
+  // a uniform value, up to rounding: one colour, not the whole scale
+  const same = hi - lo <= 1e-9 * Math.max(Math.abs(lo), Math.abs(hi));
+  return same ? [(lo + hi) / 2, (lo + hi) / 2] : [lo, hi];
 }
 
 function interp(points: ValuePoint[], s: number): number {
@@ -511,14 +518,15 @@ function placeLabels(
     return;
   }
   const color = (v: number) => (v >= 0 ? theme.positive : theme.negative);
+  const show = (v: number) => formatValue(v * (st.unit?.factor ?? 1));
   if (st.labels === 'extremes') {
     const hi = cands.reduce((a, b) => (b.value > a.value ? b : a));
     const lo = cands.reduce((a, b) => (b.value < a.value ? b : a));
     if (hi.value > NOISE * m) {
-      labels.put(formatValue(hi.value), hi.x, hi.y - 9, color(hi.value), true);
+      labels.put(show(hi.value), hi.x, hi.y - 9, color(hi.value), true);
     }
     if (lo !== hi && lo.value < -NOISE * m) {
-      labels.put(formatValue(lo.value), lo.x, lo.y + 9, color(lo.value), true);
+      labels.put(show(lo.value), lo.x, lo.y + 9, color(lo.value), true);
     }
     return;
   }
@@ -526,7 +534,7 @@ function placeLabels(
   [...cands]
     .filter((c) => Math.abs(c.value) > NOISE * m)
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
-    .forEach((c) => labels.put(formatValue(c.value), c.x, c.y - 9, color(c.value)));
+    .forEach((c) => labels.put(show(c.value), c.x, c.y - 9, color(c.value)));
 }
 
 function drawArrows(
@@ -600,13 +608,15 @@ function drawLegend(ctx: CanvasRenderingContext2D, st: DrawState, w: number, the
   if (!st.range || !st.field) {
     return;
   }
-  const [lo, hi] = st.range;
+  const unit = st.unit ?? { label: '', factor: 1 };
+  const [lo, hi] = st.range.map((v) => v * unit.factor);
   if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
     return;
   }
   const ticks = hi > lo ? niceTicks(lo, hi, 6) : [lo];
+  const title = withUnit(st.field.components[st.comp], unit);
   const labelWidth = Math.max(...ticks.map((t) => ctx.measureText(formatValue(t)).width));
-  const x = w - labelWidth - 34;
+  const x = w - Math.max(labelWidth + 22, ctx.measureText(title).width) - 12;
   const y0 = 40;
   const h = 200;
   for (let i = 0; i < h; i++) {
@@ -617,12 +627,43 @@ function drawLegend(ctx: CanvasRenderingContext2D, st: DrawState, w: number, the
   ctx.strokeRect(x, y0, 14, h);
   ctx.fillStyle = theme.fg;
   ctx.textAlign = 'left';
-  ctx.fillText(st.field.components[st.comp], x - 4, y0 - 14);
+  ctx.fillText(title, x, y0 - 14);
   for (const t of ticks) {
     const y = hi > lo ? y0 + h * (1 - (t - lo) / (hi - lo)) : y0 + h / 2;
     ctx.fillText(formatValue(t), x + 18, y);
   }
   ctx.textAlign = 'center';
+}
+
+/** The chain of the unfolded diagram: its bars, and an arrow from its start. */
+function drawChain(ctx: CanvasRenderingContext2D, st: DrawState, P: Projector, theme: Theme): void {
+  if (!st.chain?.links.length) {
+    return;
+  }
+  const pts = st.chain.nodes.map((n) => P.project(st.scene.coords[n]));
+  ctx.strokeStyle = ctx.fillStyle = theme.accent;
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 8;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  const [a, b] = pts;
+  ctx.beginPath();
+  ctx.arc(a[0], a[1], 5, 0, 2 * Math.PI);
+  ctx.fill();
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (l > 12) {
+    const [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    const [x, y] = [a[0] + ux * Math.min(28, l), a[1] + uy * Math.min(28, l)];
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 12 * ux + 6 * uy, y - 12 * uy - 6 * ux);
+    ctx.lineTo(x - 12 * ux - 6 * uy, y - 12 * uy + 6 * ux);
+    ctx.closePath();
+    ctx.fill();
+  }
 }
 
 function drawHighlight(
@@ -690,6 +731,7 @@ export function draw(
   ctx.textBaseline = 'middle';
   const labels = new Labels(ctx, theme);
   drawFaces(ctx, st, P, theme, hits);
+  drawChain(ctx, st, P, theme);
   drawBeams(ctx, st, P, theme, hits);
   for (const n of st.scene.usedNodes) {
     const q = P.project(deformedNode(st, n));

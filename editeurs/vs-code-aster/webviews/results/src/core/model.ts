@@ -3,7 +3,11 @@
  * with their local axes, faces (plates, shells) by their corner nodes, and accessors
  * to the values of a field at a node, along a beam or at the corners of a face.
  */
-import type { FieldPayload, MeshPayload } from '../../../../src/med/resultsTypes';
+import type {
+  CellValuesPayload,
+  FieldPayload,
+  MeshPayload,
+} from '../../../../src/med/resultsTypes';
 import { axesFromY, defaultAxes, pointAbscissae } from './beam';
 import type { Axes } from './beam';
 import type { Vec3 } from './vec';
@@ -134,6 +138,21 @@ export function nodeMotion(field: FieldPayload, node: number): { u: Vec3; r: Vec
   return { u, r: hasRot && !r.some((x) => Number.isNaN(x)) ? r : null };
 }
 
+/**
+ * Stored values that hold a cell: those of its type, and among several (cells whose number
+ * of points differs) the one where the cell is defined.
+ */
+function valuesOfCell(field: FieldPayload, type: string, cell: number) {
+  const own = field.cells.filter((c) => c.type === type);
+  if (own.length < 2) {
+    return own[0] as CellValuesPayload | undefined;
+  }
+  const n = field.components.length;
+  return own.find((c) =>
+    c.values.slice(cell * c.perCell * n, (cell + 1) * c.perCell * n).some((v) => v !== null)
+  );
+}
+
 export interface ValuePoint {
   /** abscissa along the beam, 0..1 */
   s: number;
@@ -162,11 +181,17 @@ export function beamValues(
         ];
   }
   const type = mesh.blocks[beam.block].type;
-  const cv = field.cells.find((c) => c.type === type);
+  const cv = valuesOfCell(field, type, beam.cell);
   if (!cv) {
     return [];
   }
-  const abs = pointAbscissae(cv.perCell, field.support === 'ELGA' ? 'ELGA' : 'ELNO');
+  // stresses of the fibres: at the Gauss points
+  const atGauss = field.support === 'ELGA' && cv.sub;
+  const abs = pointAbscissae(
+    cv.perCell,
+    field.support === 'ELGA' ? 'ELGA' : 'ELNO',
+    atGauss ? cv.gauss : undefined
+  );
   const out: ValuePoint[] = [];
   for (let p = 0; p < cv.perCell; p++) {
     const v = cv.values[(beam.cell * cv.perCell + p) * n + comp];
@@ -177,31 +202,29 @@ export function beamValues(
   return out.sort((a, b) => a.s - b.s);
 }
 
-/** Values of a component at the corners of a face (nodal or element-node field). */
-export function faceValues(field: FieldPayload, face: Face, comp: number): number[] {
+/** Values of a component as stored for a face: at its nodes, or at its Gauss points. */
+export function faceStored(field: FieldPayload, face: Face, comp: number): number[] {
   const n = field.components.length;
   if (field.support === 'NODE') {
     return face.nodes.map((node) => nodeValue(field, node, comp));
   }
-  const cv = field.cells.find((c) => c.type === face.type);
-  if (!cv) {
-    return face.nodes.map(() => NaN);
+  const cv = valuesOfCell(field, face.type, face.cell);
+  const count = !cv ? 0 : field.support === 'ELNO' ? face.nodes.length : cv.perCell;
+  return Array.from(
+    { length: count },
+    (_, p) => cv!.values[(face.cell * cv!.perCell + p) * n + comp] ?? NaN
+  );
+}
+
+/** Values at the corners of a face, for the colours: Gauss points give their mean. */
+export function faceValues(field: FieldPayload, face: Face, comp: number): number[] {
+  const stored = faceStored(field, face, comp);
+  if (field.support !== 'ELGA' && stored.length) {
+    return stored;
   }
-  const at = (p: number) => cv.values[(face.cell * cv.perCell + p) * n + comp] ?? NaN;
-  if (field.support === 'ELNO') {
-    return face.nodes.map((_, p) => at(p));
-  }
-  // ELGA: the mean of the Gauss points, the same at every corner
-  let sum = 0;
-  let count = 0;
-  for (let p = 0; p < cv.perCell; p++) {
-    const v = at(p);
-    if (!Number.isNaN(v)) {
-      sum += v;
-      count++;
-    }
-  }
-  return face.nodes.map(() => (count ? sum / count : NaN));
+  const known = stored.filter((v) => !Number.isNaN(v));
+  const mean = known.length ? known.reduce((a, v) => a + v, 0) / known.length : NaN;
+  return face.nodes.map(() => mean);
 }
 
 /** Elementwise minimum and maximum of a field over steps, undefined values ignored. */

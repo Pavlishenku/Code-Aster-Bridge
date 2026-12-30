@@ -4,9 +4,7 @@
  * code_aster in fixture.resu).
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import * as path from 'path';
-import { readFieldSeries, readMedResults } from '../../../../src/med/medResults';
-import { catalogPayload, fieldPayload } from '../../../../src/med/resultsPayload';
+import { loadFixture } from '../../../../tests/fixtures/results/load';
 import type { CatalogPayload, FieldPayload } from '../../../../src/med/resultsTypes';
 import { buildScene, beamValues, envelope, faceValues, localYOf, nodeMotion } from './model';
 import { basis, fitCamera, preferredView, projector, standardView } from './view';
@@ -14,26 +12,16 @@ import { formatValue, niceTicks, rainbow } from './colors';
 import { dot } from './vec';
 import type { Vec3 } from './vec';
 
-const FIX = path.resolve(__dirname, '../../../../tests/fixtures/results');
+type Loaded = { cat: CatalogPayload; series: (f: string) => FieldPayload[] };
 
-async function load(
-  name: string
-): Promise<{ cat: CatalogPayload; series: (f: string) => FieldPayload[] }> {
-  const file = path.join(FIX, name);
-  const raw = await readMedResults(file);
-  // what crosses the webview boundary is JSON: check the payload survives it
-  const cat = JSON.parse(JSON.stringify(catalogPayload(file, raw))) as CatalogPayload;
+/** Every step of every field, by full MED name. */
+async function load(name: string): Promise<Loaded> {
+  const fixture = await loadFixture(name);
   const data = new Map<string, FieldPayload[]>();
-  for (const f of raw.fields) {
-    const v = await readFieldSeries(
-      file,
-      raw.mesh,
-      f.name,
-      f.steps.map((s) => s.key)
-    );
-    data.set(f.name, JSON.parse(JSON.stringify(v.map(fieldPayload))) as FieldPayload[]);
+  for (const f of fixture.cat.fields) {
+    data.set(f.name, await fixture.series(f.result, f.quantity));
   }
-  return { cat, series: (f) => data.get(f)! };
+  return { cat: fixture.cat, series: (f) => data.get(f)! };
 }
 
 let fx: Awaited<ReturnType<typeof load>>;

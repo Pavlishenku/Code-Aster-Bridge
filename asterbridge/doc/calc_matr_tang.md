@@ -123,8 +123,7 @@ vérification des résultats :
   éléments est juste ; seule la matrice est incomplète. Une raideur
   géométrique ajoutée sans précaution n'est pas la linéarisation exacte de
   leurs efforts internes en grandes rotations, et dégrade la convergence de
-  `STAT_NON_LINE` sur des cas officiels (`ssnl502e`, `ssnl502f`). Le défaut est
-  décrit pour EDF dans `asterbridge/signalements/dkt_grot_gdep.md`. Il faut
+  `STAT_NON_LINE` sur des cas officiels (`ssnl502e`, `ssnl502f`). Il faut
   modéliser les coques par `COQUE_3D`. `STAT_NON_LINE` refuse déjà la pression
   suiveuse sur `DKT` (`CALCUL_42`).
 

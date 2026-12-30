@@ -215,7 +215,7 @@ subroutine nmflma(matrType, mod45, &
                             modelZ, caraElem, &
                             ds_material, ds_constitutive, &
                             hval_incrCopy, hval_algo, &
-                            hval_meelem)
+                            hval_meelem, sddyna)
 
 ! - Compute elementary matrices for geometry (buckling)
     if (mod45 .eq. 'FLAM') then

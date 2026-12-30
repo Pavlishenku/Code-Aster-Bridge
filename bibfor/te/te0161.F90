@@ -30,7 +30,8 @@ subroutine te0161(option, nomte)
 !           CHAR_MECA_FR1D1D
 !           CHAR_MECA_FF1D1D
 !           CHAR_MECA_SR1D1D
-!           CHAR_MECA_SF1D1D'
+!           CHAR_MECA_SF1D1D
+!           RIGI_MECA_SF1D1D (MECABL2)
 !
 ! --------------------------------------------------------------------------------------------------
 !
@@ -41,6 +42,7 @@ subroutine te0161(option, nomte)
 #include "jeveux.h"
 #include "asterc/r8miem.h"
 #include "asterfort/biline.h"
+#include "asterfort/cable_load_matr.h"
 #include "asterfort/elrefe_info.h"
 #include "asterfort/fointe.h"
 #include "asterfort/jevech.h"
@@ -74,6 +76,10 @@ subroutine te0161(option, nomte)
     real(kind=8) :: xx(3), xv(3), xa(3), wx(6), wv(6), wa(6), temps
     blas_int :: b_incx, b_incy, b_n
 ! --------------------------------------------------------------------------------------------------
+    if (option .eq. 'RIGI_MECA_SF1D1D') then
+        call cable_load_matr()
+        return
+    end if
     r8min = r8miem()
     r8bid = 0.0; c1 = 1.0
     nompar(1:3) = ['X', 'Y', 'Z']

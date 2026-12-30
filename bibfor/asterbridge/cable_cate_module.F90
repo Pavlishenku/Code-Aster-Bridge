@@ -42,7 +42,11 @@ module cable_cate_module
 !     the linearised equations (dp/dN analytic, dp/dx by central differences of the
 !     functions); Newton on N0 closes the chord, panels are doubled until N0 is stable to
 !     1e-12. With B, C the sensitivities of x(L0) and A, E those of N(L0) to (N0, x1), the
-!     tangent is [[B^-1 C, -B^-1], [E - A B^-1 C, A B^-1]], not symmetric.
+!     tangent is [[B^-1 C, -B^-1], [E - A B^-1 C, A B^-1]], not symmetric. The functions
+!     also depend on the nodal displacements at fixed x, by the chord and, in dynamics, by
+!     the nodal velocities and accelerations (dv = cv du, da = ca du, cv and ca from the
+!     time scheme): with D, G the sensitivities of x(L0) and N(L0) to these variations, the
+!     tangent has the additional term [[B^-1 D], [G - A B^-1 D]].
 ! cate_profile gives the tension vector and the position at an unstrained arc s.
 !
     use cable_module, only: cat_flexibility, cat_l0_of_h, cat_solve, cat_segment, &
@@ -56,7 +60,7 @@ module cable_cate_module
 #include "asterfort/utmess.h"
 !
     public :: cate_elem, cate_state, cate_init, cate_frame, cate_uniform, cate_loaded
-    public :: cate_profile, cate_shoot
+    public :: cate_profile, cate_shoot, wind_part
 !
     real(kind=8), parameter :: tolv = 1.d-10
     integer(kind=8), parameter :: mmax = 64
@@ -77,6 +81,8 @@ module cable_cate_module
 ! current state for the functions: first node x1c, chord dc, nodal velocities and
 ! accelerations
         real(kind=8) :: x1c(3) = 0.d0, dc(3) = 0.d0, vit(3, 2) = 0.d0, acc(3, 2) = 0.d0
+! derivatives of the velocity and of the acceleration by the displacement (time scheme)
+        real(kind=8) :: cv = 0.d0, ca = 0.d0
     end type cate_elem
 !
     type cate_state
@@ -359,6 +365,56 @@ contains
         end do
     end subroutine load_at
 !
+    subroutine load_nodal(el, s, x, nv, jd)
+! Derivative jd (3 x 6) of the load q at the arc s, position x and tension nv, with respect
+! to the displacements of the two nodes at fixed x: chord, velocity, acceleration (central
+! differences of the functions)
+        type(cate_elem), intent(in) :: el
+        real(kind=8), intent(in) :: s, x(3), nv(3)
+        real(kind=8), intent(out) :: jd(3, 6)
+        type(cate_elem) :: ep
+        real(kind=8) :: r, jc(3, 3), jv(3, 3), ja(3, 3), h
+        integer(kind=8) :: j
+        r = s/el%l0
+        jv = 0.d0
+        ja = 0.d0
+        do j = 1, 3
+            ep = el
+            h = 1.d-6*max(1.d0, norm2(el%dc))
+            ep%dc(j) = el%dc(j)+h
+            jc(:, j) = load_of(ep)
+            ep%dc(j) = el%dc(j)-h
+            jc(:, j) = (jc(:, j)-load_of(ep))/(2.d0*h)
+            if (el%cv .ne. 0.d0) then
+                ep = el
+                h = 1.d-6*max(1.d0, norm2(el%vit))
+                ep%vit(j, :) = el%vit(j, :)+h
+                jv(:, j) = load_of(ep)
+                ep%vit(j, :) = el%vit(j, :)-h
+                jv(:, j) = (jv(:, j)-load_of(ep))/(2.d0*h)
+            end if
+            if (el%ca .ne. 0.d0) then
+                ep = el
+                h = 1.d-6*max(1.d0, norm2(el%acc))
+                ep%acc(j, :) = el%acc(j, :)+h
+                ja(:, j) = load_of(ep)
+                ep%acc(j, :) = el%acc(j, :)-h
+                ja(:, j) = (ja(:, j)-load_of(ep))/(2.d0*h)
+            end if
+        end do
+        jv = el%cv*jv+el%ca*ja
+        jd(:, 1:3) = (1.d0-r)*jv-jc
+        jd(:, 4:6) = r*jv+jc
+    contains
+        function load_of(ee) result(q)
+            type(cate_elem), intent(in) :: ee
+            real(kind=8) :: q(3), f(3), dum(3, 3)
+            call force_at(ee, s, x, f)
+            q = f
+            if (ee%lwind) call wind_part(f, nv, q, dum)
+        end function load_of
+    end subroutine load_nodal
+!
     subroutine cumul_matrix(a)
 ! a(k, i) = int_{-1}^{x_k} l_i, l_i the Lagrange basis on the 8 Gauss-Legendre points x_k
 ! (8-point rule on [-1, x_k], exact)
@@ -440,16 +496,16 @@ contains
 !
     subroutine shoot(el, m, n0, phi, ss, ne, ie)
 ! From the start tension n0 and the current first node x1c, on m panels: chord error
-! phi = x(L0) - x1c - dc, sensitivities ss (6 x 6) of (N(L0), x(L0)) to (n0, x1c), end
-! tension ne
+! phi = x(L0) - x1c - dc, sensitivities ss (6 x 12) of (N(L0), x(L0)) to (n0, x1c) and to
+! the displacements of the two nodes at fixed x (load_nodal), end tension ne
         type(cate_elem), intent(in) :: el
         integer(kind=8), intent(in) :: m
         real(kind=8), intent(in) :: n0(3)
-        real(kind=8), intent(out) :: phi(3), ss(6, 6), ne(3)
+        real(kind=8), intent(out) :: phi(3), ss(6, 12), ne(3)
         integer(kind=8), intent(out) :: ie
         real(kind=8) :: a(8, 8), h, sa, na(3), xa(3), nk(3, 8), xk(3, 8), pk(3, 8), gk(3, 8)
-        real(kind=8) :: jn(3, 3, 8), jx(3, 3, 8), gg(3, 3, 8), mm(48, 48), bb(48, 6), u(3), r
-        real(kind=8) :: sn(3, 6), sx(3, 6), dn(3, 6), dx(3, 6)
+        real(kind=8) :: jn(3, 3, 8), jx(3, 3, 8), gg(3, 3, 8), mm(48, 48), bb(48, 12), u(3), r
+        real(kind=8) :: sn(3, 12), sx(3, 12), dn(3, 12), dx(3, 12), jd(3, 6, 8)
         integer(kind=8) :: j, k, i, l, c, rn, rx
         call cumul_matrix(a)
         h = 0.5d0*el%l0/m
@@ -478,6 +534,7 @@ contains
                     end do
                     gg(c, c, k) = gg(c, c, k)+1.d0/r+1.d0/el%ea
                 end do
+                call load_nodal(el, sa+h*(glx(k)+1.d0), xk(:, k), nk(:, k), jd(:, :, k))
             end do
 ! linearised collocation: unknowns (dN_k, dx_k), rows 6 (k - 1) + 1:3 (N), + 4:6 (x)
             mm = 0.d0
@@ -498,8 +555,11 @@ contains
                 end do
                 bb(rn+1:rn+3, :) = sn
                 bb(rx+1:rx+3, :) = sx
+                do i = 1, 8
+                    bb(rn+1:rn+3, 7:12) = bb(rn+1:rn+3, 7:12)-h*a(k, i)*jd(:, :, i)
+                end do
             end do
-            call gauss_solve(48_8, 6_8, mm, bb, ie)
+            call gauss_solve(48_8, 12_8, mm, bb, ie)
             if (ie .ne. 0) return
             dn = sn
             dx = sx
@@ -508,6 +568,7 @@ contains
                 rn = 6*(k-1)
                 dn = dn-h*glw(k)*(matmul(jn(:, :, k), bb(rn+1:rn+3, :))+ &
                                   matmul(jx(:, :, k), bb(rn+4:rn+6, :)))
+                dn(:, 7:12) = dn(:, 7:12)-h*glw(k)*jd(:, :, k)
                 dx = dx+h*glw(k)*matmul(gg(:, :, k), bb(rn+1:rn+3, :))
                 ne = ne-h*glw(k)*pk(:, k)
                 xa = xa+h*glw(k)*gk(:, k)
@@ -530,9 +591,9 @@ contains
         real(kind=8), intent(out) :: fi(6), kk(6, 6)
         type(cate_state), intent(out) :: st
         integer(kind=8), intent(out) :: ie
-        real(kind=8) :: pm(3), pn, ezl(3), n0(3), n0p(3), phi(3), ss(6, 6), ne(3), k3(3, 3)
+        real(kind=8) :: pm(3), pn, ezl(3), n0(3), n0p(3), phi(3), ss(6, 12), ne(3), k3(3, 3)
         real(kind=8) :: bi(3, 3), jn(3, 3), jx(3, 3), r0, r, lam, nt(3), dn(3), ref, pw(3)
-        real(kind=8) :: sp(8), wp(8), xs(3), dum(3, 3)
+        real(kind=8) :: sp(8), wp(8), xs(3), dum(3, 3), dn0(3, 6)
         integer(kind=8) :: m, k, it, ls
         ie = 0
 ! start: catenary under the mean load on the straight current chord
@@ -590,7 +651,7 @@ contains
             end if
             m = 2*m
         end do
-! tangent: dN0 = B^-1 (dx2 - C dx1), dNe = A dN0 + E dx1
+! tangent: dN0 = B^-1 (dx2 - C dx1 - D du), dNe = A dN0 + E dx1 + G du
         call inv3(ss(4:6, 1:3), bi)
         dum = matmul(bi, ss(4:6, 4:6))
         fi(1:3) = -n0
@@ -599,6 +660,9 @@ contains
         kk(1:3, 4:6) = -bi
         kk(4:6, 1:3) = ss(1:3, 4:6)-matmul(ss(1:3, 1:3), dum)
         kk(4:6, 4:6) = matmul(ss(1:3, 1:3), bi)
+        dn0 = -matmul(bi, ss(4:6, 7:12))
+        kk(1:3, :) = kk(1:3, :)-dn0
+        kk(4:6, :) = kk(4:6, :)+matmul(ss(1:3, 1:3), dn0)+ss(1:3, 7:12)
         st%kind = 3
         st%m = m
         st%n0 = n0

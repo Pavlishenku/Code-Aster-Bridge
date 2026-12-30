@@ -226,7 +226,7 @@ subroutine nmprma(listFuncActi, &
                                     modelZ, caraElem, &
                                     ds_material, ds_constitutive, &
                                     hval_incr, hval_algo, &
-                                    hval_meelem)
+                                    hval_meelem, sddyna)
         end if
 
 ! ----- Assemble mass matrix

@@ -186,7 +186,7 @@ subroutine ndxprm(modelz, ds_material, carele, ds_constitutive, ds_algopara, &
                             modelZ, carele, &
                             ds_material, ds_constitutive, &
                             valinc, solalg, &
-                            meelem)
+                            meelem, sddyna)
 
 ! - Compute damping matrix
     if (lDampMatrUpdate) then

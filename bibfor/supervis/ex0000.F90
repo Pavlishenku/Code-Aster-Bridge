@@ -121,6 +121,7 @@ subroutine ex0000(nuoper)
 #include "asterfort/op0099.h"
 #include "asterfort/op0100.h"
 #include "asterfort/op0101.h"
+#include "asterfort/op0102.h"
 #include "asterfort/op0103.h"
 #include "asterfort/op0104.h"
 #include "asterfort/op0105.h"
@@ -407,6 +408,8 @@ subroutine ex0000(nuoper)
         call op0100()
     case (101)
         call op0101()
+    case (102)
+        call op0102()
     case (103)
         call op0103()
     case (104)

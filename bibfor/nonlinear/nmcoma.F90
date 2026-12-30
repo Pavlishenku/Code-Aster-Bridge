@@ -227,7 +227,7 @@ subroutine nmcoma(listFuncActi, &
                                 modelZ, caraElem, &
                                 ds_material, ds_constitutive, &
                                 hval_incr, hval_algo, &
-                                hval_meelem)
+                                hval_meelem, sddyna)
 
 ! ----- Assembly rigidity matrix
         if (lRigiAssemble) then

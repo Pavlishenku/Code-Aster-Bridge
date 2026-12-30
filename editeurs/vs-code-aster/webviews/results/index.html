@@ -29,9 +29,24 @@
       ></label>
       <input id="stepRange" type="range" min="0" max="0" value="0" title="Step" />
       <span class="sep"></span>
-      <label title="Minimum and maximum over all the steps"
-        ><input id="envelope" type="checkbox" /> Envelope</label
-      >
+      <label
+        id="subLabel"
+        title="Fibres of a multifibre beam, layers of a multilayer shell: one of them, or a maximum over all of them"
+        hidden
+        >Sub-point
+        <select id="sub"></select
+      ></label>
+      <label title="Minimum and maximum, point by point, over several cases"
+        >Envelope
+        <select id="envelope">
+          <option value="">none</option>
+          <option value="steps">all steps</option>
+          <option value="combinations">combinations</option>
+        </select>
+      </label>
+      <button id="showCombos" title="Linear combinations of steps (coefficients)">
+        Combinations
+      </button>
       <label><input id="deformed" type="checkbox" checked /> Deformed</label>
       <label title="Amplification of the displacements"
         >&times;<input id="ampl" type="number" step="any"
@@ -57,15 +72,72 @@
       <button data-view="Z" title="Look from above">Z</button>
       <button data-view="ISO" title="Isometric view">3D</button>
       <button id="fit" title="Fit the structure in the view (double click)">Fit</button>
+      <span class="sep"></span>
+      <label title="Units of the study: the MED file does not name them"
+        >Units
+        <select id="units">
+          <option value="none">as stored</option>
+          <option value="N-m">N, m</option>
+          <option value="kN">N, m shown in kN, mm, MPa</option>
+          <option value="MN-m">MN, m</option>
+          <option value="N-mm">N, mm</option>
+        </select>
+      </label>
+      <button id="showProfile" title="Unfolded diagram along a chain of bars">Profile</button>
+      <button id="showExport" title="Image and report">Export</button>
+    </div>
+    <div id="combos" class="panel" hidden>
+      <p id="comboNote"></p>
+      <div id="comboRows"></div>
+      <button id="addCombo">Add a combination</button>
+    </div>
+    <div id="export" class="panel" hidden>
+      <label
+        >Scale
+        <select id="exportScale">
+          <option value="1">x 1</option>
+          <option value="2" selected>x 2</option>
+          <option value="3">x 3</option>
+          <option value="4">x 4</option>
+          <option value="6">x 6</option>
+        </select>
+      </label>
+      <label><input id="exportPaper" type="checkbox" checked /> White background</label>
+      <button id="exportPng">Image (PNG)</button>
+      <button id="exportReport" title="HTML file with the images, extremes and settings, in French">
+        Report (HTML)
+      </button>
     </div>
     <div id="main">
       <canvas id="view"></canvas>
-      <div id="tip" hidden></div>
+      <div id="tip" class="tip" hidden></div>
       <div id="status"></div>
+    </div>
+    <div id="profile" hidden>
+      <div class="panel">
+        <label
+          >Chain
+          <select id="chainSource"></select
+        ></label>
+        <button id="chainReverse" title="Reverse the direction of the chain">Reverse</button>
+        <button id="chainClear" title="Forget the picked nodes or bars">Clear</button>
+        <span class="sep"></span>
+        <button id="profileCopy" title="Copy the table, for a spreadsheet">Copy</button>
+        <button id="profileCsv">CSV</button>
+        <button id="profileSvg">SVG</button>
+        <button id="profilePng" title="At the scale set in Export">PNG</button>
+        <label title="Decimal comma in the copied or saved table"
+          ><input id="decimalComma" type="checkbox" /> 1,5</label
+        >
+        <span id="chainHint"></span>
+      </div>
+      <div id="plot"></div>
+      <div id="plotTip" class="tip" hidden></div>
+      <button id="closeProfile" class="close" title="Close">&times;</button>
     </div>
     <div id="evo" hidden>
       <canvas id="series"></canvas>
-      <button id="closeEvo" title="Close">&times;</button>
+      <button id="closeEvo" class="close" title="Close">&times;</button>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>

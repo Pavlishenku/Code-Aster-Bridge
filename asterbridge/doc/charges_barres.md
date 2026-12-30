@@ -230,15 +230,14 @@ STA = POST_BARRE(
   rigidité de l'élément de code_aster : une propriété P varie comme
   P(x) = (P1^(1/n) + (P2^(1/n) − P1^(1/n)) x/L)^n, avec n = 2 pour A et les
   aires de cisaillement et n = 4 pour IY, IZ et JX en `HOMOTHETIQUE`, et
-  n = 1, 1, 3, 3 pour A, IY, IZ et JX en `AFFINE`. Les forces nodales
+  n = 1, 3, 1, 3 pour A, IY, IZ et JX en `AFFINE`. Les forces nodales
   équivalentes de `CALC_CHAR_BARRE` et les valeurs aux stations sont alors
   exactes pour ces lois.
   - `HOMOTHETIQUE` reproduit la géométrie d'une section dont toutes les
     dimensions varient linéairement.
-  - `AFFINE` : pour un rectangle de hauteur HZ variable, la géométrie donne
-    IY cubique et IZ linéaire, alors que l'élément de code_aster applique
-    l'inverse. Les résultats suivent l'élément ; l'écart à la géométrie est
-    celui du calcul code_aster lui-même (voir la feuille de route).
+  - `AFFINE` : exacte pour un rectangle de hauteur HZ variable (IY cubique,
+    IZ linéaire). L'amont applique l'inverse (`ptka02`) : la rigidité est
+    corrigée dans AsterBridge.
   - Les charges du calcul (`CHARGE_CALCUL`) sur une poutre à section
     variable ne sont pas reproduites entre les noeuds : le vecteur des
     charges réparties de l'élément (`ptfop1`) est approché pour ces

@@ -405,6 +405,10 @@ contains
 ! In  timeCurr         : current time
 ! In  dispPrev         : displacement at beginning of current time
 ! In  dispCumu         : displacement increment from beginning of current time
+! In  viteCurr         : speed at current time (dynamics, blank otherwise)
+! In  acceCurr         : acceleration at current time (dynamics, blank otherwise)
+! In  dynaCoef         : derivatives of the speed and of the acceleration with respect to the
+!                        displacement in the time scheme (zero in statics)
 ! In  neumElem         : name of elementary matrices for Neumann loads
 !
 ! --------------------------------------------------------------------------------------------------
@@ -413,6 +417,7 @@ contains
                         behaviourField, &
                         timePrev, timeCurr, &
                         dispPrev, dispCumu, &
+                        viteCurr, acceCurr, dynaCoef, &
                         neumElem)
 !   ------------------------------------------------------------------------------------------------
 ! - Parameters
@@ -421,7 +426,8 @@ contains
         character(len=24), intent(in) :: materialField, materialCoding
         character(len=24), intent(in) :: behaviourField
         real(kind=8), intent(in) :: timePrev, timeCurr
-        character(len=19), intent(in) :: dispPrev, dispCumu
+        character(len=19), intent(in) :: dispPrev, dispCumu, viteCurr, acceCurr
+        real(kind=8), intent(in) :: dynaCoef(2)
         character(len=24), intent(in) :: neumElem
 ! - Local
         integer(kind=8) :: ifm, niv
@@ -436,7 +442,8 @@ contains
                     listLoad, &
                     timePrev, timeCurr, &
                     dispPrev, dispCumu, &
-                    neumElem)
+                    neumElem, &
+                    viteCurrZ_=viteCurr, acceCurrZ_=acceCurr, dynaCoef_=dynaCoef)
 !
 !   ------------------------------------------------------------------------------------------------
     end subroutine

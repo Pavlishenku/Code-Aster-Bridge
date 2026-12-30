@@ -3,7 +3,7 @@
  * (src/med/resultsTypes.ts).
  */
 import type { FieldValues, ResultsCatalog } from './medResults';
-import type { BlockPayload, CatalogPayload, FieldPayload } from './resultsTypes';
+import type { BlockPayload, CatalogPayload, CellValuesPayload, FieldPayload } from './resultsTypes';
 
 function plain(values: ArrayLike<number>): (number | null)[] {
   return Array.from(values, (v) => (Number.isFinite(v) ? v : null));
@@ -53,18 +53,33 @@ export function catalogPayload(file: string, catalog: ResultsCatalog): CatalogPa
   };
 }
 
+/** Values for the webview, one value per point (sub-points reduced: superposition.ts). */
 export function fieldPayload(values: FieldValues): FieldPayload {
+  // cells of one type whose sections differ carry different sub-points: once reduced, they
+  // fill one array, each its own cells
+  const cells: CellValuesPayload[] = [];
+  for (const c of values.cells) {
+    if (c.sub > 1) {
+      throw new Error(`${values.field}: ${c.sub} sub-points per point are left in the values`);
+    }
+    const same = cells.find((x) => x.type === c.type && x.perCell === c.perCell);
+    if (same) {
+      c.values.forEach((v, i) => {
+        if (Number.isFinite(v)) {
+          same.values[i] = v;
+        }
+      });
+    } else {
+      const { type, perCell, gauss, reduced } = c;
+      cells.push({ type, perCell, values: plain(c.values), gauss, sub: reduced });
+    }
+  }
   return {
     field: values.field,
     stepKey: values.stepKey,
     components: values.components,
     support: values.support,
     nodes: values.nodes ? plain(values.nodes) : undefined,
-    cells: values.cells.map((c) => ({
-      type: c.type,
-      perCell: c.perCell,
-      values: plain(c.values),
-      gauss: c.gauss,
-    })),
+    cells,
   };
 }

@@ -24,8 +24,9 @@ CALC_CHAINE_KELVIN = OPER(
     op=74,
     sd_prod=table_sdaster,
     fr=tr(
-        "Ajustement d'une fonction de fluage par une chaîne de Kelvin à amplitude vieillissante : "
-        "C(t, t0) = A(t0) somme J_i (1 - exp(-(t - t0)/tau_i)), aux moindres carrés relatifs"
+        "Ajustement d'une fonction de fluage par une chaîne de Kelvin vieillissante, aux moindres "
+        "carrés relatifs : C(t, t0) = A(t0) somme J_i (1 - exp(-(t - t0)/tau_i)), ou une amplitude "
+        "J_i(t0) propre à chaque chaînon"
     ),
     reentrant="n",
     TABLE=SIMP(
@@ -41,6 +42,29 @@ CALC_CHAINE_KELVIN = OPER(
         fr=tr(
             "Temps de retard, en jours ; défaut : les demi-décades d'une décade sous la plus courte "
             "durée de la table à une décade au-delà de la plus longue"
+        ),
+    ),
+    AMPLITUDE=SIMP(
+        statut="f",
+        typ="TXM",
+        defaut="UNIQUE",
+        into=("UNIQUE", "CHAINON"),
+        fr=tr(
+            "UNIQUE : une amplitude A(t0) commune aux chaînons (lois de forme produit) ; "
+            "CHAINON : une amplitude J_i(t0) par chaînon et par âge de chargement"
+        ),
+    ),
+    b_chainon=BLOC(
+        condition="""equal_to("AMPLITUDE", 'CHAINON')""",
+        LISSAGE=SIMP(
+            statut="f",
+            typ="R",
+            defaut=1.0e-3,
+            val_min=0.0,
+            fr=tr(
+                "Poids des différences secondes du spectre J_i, rapportées à la plus grande "
+                "souplesse de l'âge ; 0 : moindres carrés positifs seuls"
+            ),
         ),
     ),
     PRECISION=SIMP(

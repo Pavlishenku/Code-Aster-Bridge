@@ -32,10 +32,23 @@ module kelvin_module
 !     same durations at every loading age gives A(t0) = B(t0)/B(t0_1)
 !     whatever the quality of the fit of f.
 !
+!     A law that is not of the product form (fib Model Code 2010) takes one
+!     amplitude per unit and per loading age instead (kel_fit_units):
+!
+!       C(t, t0) = sum_mu J_mu(t0) (1 - exp(-(t - t0)/tau_mu)),  J_mu >= 0,
+!
+!     one non-negative least-squares fit per loading age. The units are nearly
+!     dependent, so that the plain fit gives a jagged spectrum which varies
+!     abruptly from one age to the next; the second differences of J_mu over
+!     mu, relative to the largest compliance of the age and weighted by
+!     smooth, are minimised with the residuals (Tikhonov regularisation).
+!     This tends to the continuous retardation spectrum of Bazant and Xi
+!     (J. Eng. Mech. 121, 1995), smooth in log(tau).
+!
 ! ----------------------------------------------------------------------
     implicit none
     private
-    public :: kel_nnls, kel_fit
+    public :: kel_nnls, kel_fit, kel_fit_units
 !
 contains
 !
@@ -194,5 +207,43 @@ contains
             err(it0(k)) = max(err(it0(k)), abs(amp(it0(k))*f(k)/c(k)-1.d0))
         end do
     end subroutine kel_fit
+!
+! - Fit of one amplitude per unit and per loading age: same points as
+!   kel_fit; smooth >= 0 weights the second differences of the spectrum.
+!   Out: aj (ntau, nt0), errors max |model - C|/C per loading age
+!
+    subroutine kel_fit_units(npt, it0, xi, c, nt0, ntau, tau, smooth, aj, err)
+        integer(kind=8), intent(in) :: npt, it0(npt), nt0, ntau
+        real(kind=8), intent(in) :: xi(npt), c(npt), tau(ntau), smooth
+        real(kind=8), intent(out) :: aj(ntau, nt0), err(nt0)
+        real(kind=8) :: mat(npt+ntau, ntau), b(npt+ntau), cmax
+        integer(kind=8) :: k, j, i, n
+!
+        do j = 1, nt0
+            mat = 0.d0
+            b = 0.d0
+            n = 0
+            cmax = 0.d0
+            do k = 1, npt
+                if (it0(k) .ne. j) cycle
+                n = n+1
+                mat(n, :) = (1.d0-exp(-xi(k)/tau(:)))/c(k)
+                b(n) = 1.d0
+                cmax = max(cmax, c(k))
+            end do
+            if (smooth .gt. 0.d0) then
+                do i = 1, ntau-2
+                    n = n+1
+                    mat(n, i:i+2) = smooth/cmax*[1.d0, -2.d0, 1.d0]
+                end do
+            end if
+            call kel_nnls(n, ntau, mat(1:n, :), b(1:n), aj(:, j))
+            err(j) = 0.d0
+            do k = 1, npt
+                if (it0(k) .ne. j) cycle
+                err(j) = max(err(j), abs(sum(aj(:, j)*(1.d0-exp(-xi(k)/tau(:))))/c(k)-1.d0))
+            end do
+        end do
+    end subroutine kel_fit_units
 !
 end module kelvin_module

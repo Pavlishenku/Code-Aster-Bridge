@@ -24,7 +24,8 @@ interface
                       dispPrevZ, dispCumuInstZ, &
                       matrElemZ, &
                       varcCurrZ_, nharm_, &
-                      ligrelCalcZ_, jvBase_)
+                      ligrelCalcZ_, jvBase_, &
+                      viteCurrZ_, acceCurrZ_, dynaCoef_)
         character(len=1), intent(in) :: stop
         character(len=*), intent(in) :: modelZ, caraElemZ
         character(len=*), intent(in) :: materFieldZ, matecoZ, comporZ
@@ -36,5 +37,7 @@ interface
         integer(kind=8), optional, intent(in) :: nharm_
         character(len=*), optional, intent(in) :: ligrelCalcZ_
         character(len=1), optional, intent(in) :: jvBase_
+        character(len=*), optional, intent(in) :: viteCurrZ_, acceCurrZ_
+        real(kind=8), optional, intent(in) :: dynaCoef_(2)
     end subroutine mecgme
 end interface

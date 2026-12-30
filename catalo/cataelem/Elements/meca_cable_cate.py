@@ -299,6 +299,7 @@ class MECA_CABLE_CATE(Element):
             te=58,
             para_in=(
                 (SP.PCACABL, LC.CCACABL),
+                (SP.PCOEFDY, LC.CINDICR),
                 (SP.PCOEFFR, LC.CCOEFR),
                 (SP.PDEPLMR, DDL_MECA),
                 (SP.PDEPLPR, DDL_MECA),

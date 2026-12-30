@@ -101,6 +101,8 @@ subroutine te0058(option, nomte)
 !     accelerations interpolated along the cable (VITE_*, ACCE_*, PVITPLU, PACCPLU) and
 !     INST; with TYPE_CHARGE='VENT', FX, FY, FZ give the force f of a wind normal to the
 !     cable, acting on the current tangent t as q = (|f_n|/|f|) f_n, f_n = f - (f.t) t.
+!     The load matrix includes the derivatives by the velocity and by the acceleration,
+!     times those of the time scheme, dv/du and da/du (PCOEFDY).
 !     The load depends on the shape: shooting on N0 with exact sensitivities
 !     (cable_cate_module, cate_shoot); the 6 x 6 tangent is not symmetric.
 ! The load matrix is stored not symmetric (PMATUNS). The dead form (CHAR_MECA_FR1D1D,
@@ -250,6 +252,13 @@ subroutine te0058(option, nomte)
             if (iret .eq. 0) then
                 el%acc(:, 1) = zr(iacce:iacce+2)
                 el%acc(:, 2) = zr(iacce+3:iacce+5)
+            end if
+            if (lMatr) then
+                call tecach('NNO', 'PCOEFDY', 'L', iret, iad=icoef)
+                if (iret .eq. 0) then
+                    el%cv = zr(icoef)
+                    el%ca = zr(icoef+1)
+                end if
             end if
         else
             call jevech('PFR1D1D', 'L', iforc)

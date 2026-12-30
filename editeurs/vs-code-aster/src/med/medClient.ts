@@ -5,13 +5,13 @@
 import * as path from 'path';
 import { Worker } from 'worker_threads';
 import type { MeshGroupsPayload } from './meshToObj';
-import type { CatalogPayload, FieldPayload } from './resultsTypes';
+import type { CaseRequest, CatalogPayload, FieldPayload, SubPointChoice } from './resultsTypes';
 
 export type MedRequest =
   | { kind: 'obj'; med: string; obj: string }
   | { kind: 'groups'; med: string }
   | { kind: 'results'; med: string }
-  | { kind: 'series'; med: string; field: string; steps: string[] };
+  | { kind: 'cases'; med: string; cases: CaseRequest[]; sub?: SubPointChoice };
 
 export type MedResponse =
   | {
@@ -60,11 +60,11 @@ export async function readResultsCatalog(med: string): Promise<CatalogPayload> {
   return (await ask({ kind: 'results', med })).catalog!;
 }
 
-/** Values of a field at the given steps, for the results viewer. */
-export async function readResultsSeries(
+/** Values of steps or of linear combinations of steps, for the results viewer. */
+export async function readResultsCases(
   med: string,
-  field: string,
-  steps: string[]
+  cases: CaseRequest[],
+  sub?: SubPointChoice
 ): Promise<FieldPayload[]> {
-  return (await ask({ kind: 'series', med, field, steps })).series!;
+  return (await ask({ kind: 'cases', med, cases, sub })).series!;
 }

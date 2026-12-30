@@ -118,7 +118,7 @@ export async function activate(context: vscode.ExtensionContext) {
         void vscode.window.showWarningMessage('Select a MED result file (.rmed, .med) to display.');
         return;
       }
-      ResultsViewer.show(context.extensionUri.fsPath, file);
+      ResultsViewer.show(context.extensionUri.fsPath, file, context.workspaceState);
     }
   );
   context.subscriptions.push(resultsViewer);

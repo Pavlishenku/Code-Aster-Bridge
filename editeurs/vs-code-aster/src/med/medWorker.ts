@@ -6,7 +6,7 @@
 import { parentPort } from 'worker_threads';
 import { readMedFile } from './medFile';
 import { meshGroups, writeObjFile } from './meshToObj';
-import { readFieldSeries, readMedResults } from './medResults';
+import { readCases, readMedResults } from './medResults';
 import { catalogPayload, fieldPayload } from './resultsPayload';
 import type { MedRequest, MedResponse } from './medClient';
 
@@ -19,9 +19,9 @@ async function answer(req: MedRequest): Promise<MedResponse> {
       return { ok: true, groups: meshGroups(await readMedFile(req.med)) };
     case 'results':
       return { ok: true, catalog: catalogPayload(req.med, await readMedResults(req.med)) };
-    case 'series': {
+    case 'cases': {
       const mesh = await readMedFile(req.med);
-      const series = await readFieldSeries(req.med, mesh, req.field, req.steps);
+      const series = await readCases(req.med, mesh, req.cases, req.sub);
       return { ok: true, series: series.map(fieldPayload) };
     }
   }

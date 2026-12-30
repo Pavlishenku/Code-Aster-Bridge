@@ -27,6 +27,9 @@ IMPR_RESU(FORMAT="MED", UNITE=80, RESU=(
 # repères locaux des poutres (facultatif, voir plus bas)
 IMPR_CONCEPT(FORMAT="MED", UNITE=80,
              CONCEPT=_F(CARA_ELEM=CARA, MODELE=MODELE, REPERE_LOCAL="ELNO"))
+# contraintes par fibre ou par couche : CARA_ELEM est obligatoire
+IMPR_RESU(FORMAT="MED", UNITE=80,
+          RESU=_F(RESULTAT=RESU, NOM_CHAM="SIEF_ELGA", CARA_ELEM=CARA))
 ```
 
 ## Représentations
@@ -58,9 +61,11 @@ représentation dépend du champ :
   étiquetée.
 - **Étiquettes** : extrêmes seulement, toutes (sans chevauchement, les plus
   grandes d'abord) ou aucune.
-- **Envelope** : minimum et maximum sur tous les pas, point par point (par
+- **Envelope** : minimum et maximum, point par point, sur tous les pas (par
   exemple les lignes d'influence de `CALC_LIGNE_INFL`, rangées par position de
-  la charge).
+  la charge) ou sur les combinaisons ; l'info-bulle nomme le cas déterminant.
+- **Units** : le fichier MED ne donne pas d'unités ; l'utilisateur déclare celles
+  de l'étude, et peut lire en kN, mm et MPa une étude en N et m.
 - **Courbe d'évolution** : un clic sur une barre (ou un noeud pour un champ aux
   noeuds) trace la valeur en ce point en fonction de l'instant du pas. Pour un
   résultat de `CALC_LIGNE_INFL`, c'est la ligne d'influence de la section
@@ -70,6 +75,50 @@ représentation dépend du champ :
 - Vues X, Y, Z et 3D, rotation (glisser), translation (clic droit ou Maj +
   glisser), zoom à la molette, ajustement par double clic ; repères locaux et
   noeuds affichables.
+
+## Diagramme déplié (**Profile**)
+
+Trace une composante le long d'une file de barres, en fonction de la longueur
+cumulée. La file se choisit par un groupe de mailles, par des noeuds cliqués dans
+la vue (plus court chemin de l'un au suivant) ou par des barres cliquées ; elle
+doit former une ligne, sinon la fenêtre dit où elle bifurque.
+
+- Les valeurs des deux côtés de chaque noeud sont gardées : les sauts restent
+  visibles, et l'info-bulle donne les deux valeurs.
+- Une barre maillée à contresens est relue comme si elle était maillée dans le
+  sens de la file : `VZ` et `MFZ` changent de signe, ou `VY` et `MFY` pour une barre
+  verticale. Le diagramme de la vue 3D garde, lui, les signes du fichier.
+  L'enveloppe est prise après ce changement de signe.
+- `MFY` est tracé vers le haut et `MFZ` vers le bas (côté tendu), comme en 3D.
+- **Copy** et **CSV** donnent la table (virgule décimale au choix), **SVG** et
+  **PNG** le dessin.
+
+## Sous-points (fibres, couches)
+
+Pour un champ `..._ELGA` de poutres multifibres, de coques multicouches ou de
+tuyaux, **Sub-point** choisit une fibre (avec ses coordonnées), un point d'une
+couche (bas, milieu, haut), ou le maximum, le minimum ou la plus grande valeur
+absolue sur tous. Le choix est toujours rappelé dans la ligne d'état. Un
+sous-point n'est affiché que sur les mailles de sa section.
+
+## Combinaisons (**Combinations**)
+
+Somme de coefficients par des pas des résultats du fichier, par exemple
+1,35 × G + 1,5 × Q, puis enveloppe de plusieurs combinaisons nommées. Elles sont
+conservées pour chaque fichier dans l'espace de travail.
+
+**C'est une superposition linéaire** : elle n'a pas de sens pour des résultats non
+linéaires (`STAT_NON_LINE`, contact, câbles, plasticité). La fenêtre refuse les
+grandeurs qui ne sont pas linéaires (`SIEQ`, `VARI`, ...) et les cas définis sur
+des mailles différentes, mais ne peut pas savoir si le calcul était linéaire. Le
+maximum sur les sous-points est pris après la combinaison.
+
+## Export (**Export**)
+
+Image PNG à l'échelle choisie, sur fond blanc ou au thème de l'éditeur ; rapport
+HTML en français d'un seul fichier : données, vue, diagramme déplié s'il est
+ouvert, extrêmes de chaque composante avec leur lieu et leur cas, définition des
+combinaisons.
 
 ## Conventions vérifiées
 
@@ -81,6 +130,11 @@ représentation dépend du champ :
 - **`SIEF_ELGA` des poutres** : les éléments `POU_D_E` et `POU_D_T` y rangent
   les efforts aux deux extrémités et au milieu (`te0144`), bien que le fichier
   MED nomme la famille de Gauss de l'élément ; ils sont dessinés à ces places.
+- **Contraintes par sous-point** : `IMPR_RESU` les écrit sur des éléments de
+  structure MED (`SP_BEAM`, `SP_SHELL`, `SP_PIPE`), le sous-point variant le plus vite,
+  puis le point de Gauss, puis la maille ; elles sont dessinées aux points de Gauss.
+- **Plaques, champ `..._ELGA`** : la couleur est la moyenne des points de Gauss ; les
+  extrêmes du rapport sont pris sur les points de Gauss eux-mêmes.
 - **Numéros de mailles** : ceux que code_aster écrit dans le fichier (`NUM`),
   pas l'ordre de rangement MED.
 
@@ -88,11 +142,18 @@ représentation dépend du champ :
 
 - Pas de rendu des éléments volumiques (la visionneuse de maillage reste
   disponible pour eux) ; faces dessinées par leurs sommets.
-- Les champs par sous-point (poutres multifibres, coques multicouches) ne sont
-  pas distingués.
+- **`SIEF_ELNO` et autres champs `..._ELNO` à sous-points** : `IMPR_RESU` les écrit mal
+  au format MED (18.2.1) : les sous-points du premier noeud prennent la place des
+  noeuds suivants, le reste est perdu, sans alarme. La fenêtre les refuse quand un
+  champ `..._ELGA` du même résultat révèle les sous-points ; sinon rien ne permet de
+  le voir. Utiliser `SIEF_ELGA`.
+- `STRX_ELGA` contient les forces nodales des éléments (signe opposé au premier
+  noeud), pas les efforts : prendre `EFGE_ELNO`.
+- Diagramme déplié d'une barre à contresens : la règle de signe est celle des axes par
+  défaut (z local gardé, y retourné) ; elle n'a pas été vérifiée pour une section
+  tournée (`ANGL_VRIL`). Le choix du sous-point d'un tuyau n'a pas été essayé.
 - Sans `RepLocal_Y`, une orientation (`ANGL_VRIL`, `VECT_Y`) n'est pas connue :
   écrire les repères par `IMPR_CONCEPT`.
 - Dessin 2D par projection orthographique, sans élimination des parties
   cachées autre que l'ordre des faces.
-- La fenêtre n'a pas encore été essayée dans VS Code même ; la webview et le
-  thread de lecture l'ont été séparément.
+- La fenêtre n'a pas été exercée sous Windows.

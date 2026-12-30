@@ -20,10 +20,19 @@ from ..Commons import *
 from ..Language.DataStructure import *
 from ..Language.Syntax import *
 
+
+def calc_surf_infl_prod(EFFET=None, **args):
+    if args.get("__all__"):
+        return (evol_elas, table_sdaster)
+    if EFFET:
+        return table_sdaster
+    return evol_elas
+
+
 CALC_SURF_INFL = OPER(
     nom="CALC_SURF_INFL",
     op=198,
-    sd_prod=evol_elas,
+    sd_prod=calc_surf_infl_prod,
     fr=tr(
         "Surfaces d'influence : déplacements et réactions pour une force unitaire "
         "posée successivement sur chaque noeud d'une grille du tablier"
@@ -34,6 +43,38 @@ CALC_SURF_INFL = OPER(
     CARA_ELEM=SIMP(statut="f", typ=cara_elem),
     GROUP_NO=SIMP(statut="o", typ=grno),
     DIRECTION=SIMP(statut="f", typ="R", min=3, max=3, defaut=(0.0, 0.0, -1.0)),
+    # influence surfaces of given effects by the adjoint solution (one solution
+    # per effect): a table INST (rank), ABSC, COOR_X, COOR_Y, COOR_Z + one
+    # column per effect; CHAM_MATER and CARA_ELEM required
+    EFFET=FACT(
+        statut="f",
+        max="**",
+        NOM=SIMP(statut="o", typ="TXM", validators=LongStr(1, 16)),
+        NOM_CHAM=SIMP(
+            statut="o",
+            typ="TXM",
+            into=("DEPL", "REAC_NODA", "EFGE", "SIGM", "POINT_CHAUD", "COUPE"),
+        ),
+        b_noeud=BLOC(
+            condition="""is_in("NOM_CHAM", ("DEPL", "REAC_NODA"))""",
+            GROUP_NO=SIMP(statut="o", typ=grno),
+            NOM_CMP=SIMP(statut="o", typ="TXM", into=("DX", "DY", "DZ", "DRX", "DRY", "DRZ")),
+        ),
+        b_efge=C_EFFET_COQUE("EFGE"),
+        b_sigm=C_EFFET_COQUE("SIGM"),
+        b_point=C_EFFET_COQUE("POINT_CHAUD"),
+        # resultant at POINT of the forces applied on GROUP_MA, through the
+        # nodes GROUP_NO, by the rest of the structure; axes (AXE_X, AXE_Y)
+        b_coupe=BLOC(
+            condition="""equal_to("NOM_CHAM", 'COUPE')""",
+            GROUP_NO=SIMP(statut="o", typ=grno),
+            GROUP_MA=SIMP(statut="o", typ=grma),
+            POINT=SIMP(statut="o", typ="R", min=3, max=3),
+            AXE_X=SIMP(statut="f", typ="R", min=3, max=3, defaut=(1.0, 0.0, 0.0)),
+            AXE_Y=SIMP(statut="f", typ="R", min=3, max=3, defaut=(0.0, 1.0, 0.0)),
+            NOM_CMP=SIMP(statut="o", typ="TXM", into=("N", "VY", "VZ", "MT", "MFY", "MFZ")),
+        ),
+    ),
     SOLVEUR=C_SOLVEUR("MECA_STATIQUE"),
     TITRE=SIMP(statut="f", typ="TXM"),
     INFO=SIMP(statut="f", typ="I", defaut=1, into=(1, 2)),

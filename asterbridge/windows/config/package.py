@@ -28,14 +28,21 @@
 
 The distribution is a conda environment: the launchers set CONDA_PREFIX to the
 folder of the distribution and extend PATH as 'conda activate' does, from which
-code_aster derives its own paths (run_aster.bat, profile.bat). The files
-installed by waf that still contain the build prefix are listed: they would not
-follow a move of the distribution.
+code_aster derives its own paths (run_aster.bat, profile.bat). The build prefix
+written by waf in the installed Python modules (aster_config.py: folder of the
+data files) is replaced by sys.prefix. The other files that still contain it are
+listed: they would not follow a move of the distribution.
+
+The licence texts of the packages of the runtime environment are gathered in the
+'licenses' folder with an index (name, version, licence, download address).
 """
 
+import glob
 import hashlib
+import json
 import os
 import os.path as osp
+import re
 import shutil
 import sys
 import zipfile
@@ -59,7 +66,7 @@ exit /b %ERRORLEVEL%
 
 CONSOLE = r"""@echo off
 call "%~dp0asterbridge_env.bat"
-echo AsterBridge {version}: run_aster etude.export, run_ctest -R abri
+echo Code Aster Bridge {version} : run_aster etude.export
 cmd /k
 """
 
@@ -88,23 +95,47 @@ def installed_files(prefix, before):
     )
 
 
-def prefix_references(prefix, files):
-    """Installed text files that contain the build prefix."""
-    needles = {prefix, prefix.replace("\\", "/"), prefix.replace("\\", "\\\\")}
-    found = []
-    for rel in files:
-        path = osp.join(prefix, rel)
-        try:
-            with open(path, "rb") as f:
-                data = f.read()
-        except OSError:
-            continue
-        if b"\0" in data[:4096]:
-            continue
-        text = data.decode("utf-8", errors="ignore")
-        if any(n in text for n in needles):
-            found.append(rel)
-    return found
+def prefix_reference(path, prefix):
+    """Tell whether an installed text file contains the build prefix."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return False
+    if b"\0" in data[:4096]:
+        return False
+    text = data.decode("utf-8", errors="ignore")
+    return any(n in text for n in (prefix, prefix.replace("\\", "/"), prefix.replace("\\", "\\\\")))
+
+
+def relocate(path, prefix):
+    """Write the paths of a Python module, r"<prefix>\\..." literals, from sys.prefix."""
+    with open(path, encoding="utf-8", newline="") as f:
+        text = f.read()
+    literal = re.compile(r"""r(["'])""" + re.escape(prefix) + r"""(\\[^"'\n]*)\1""")
+    new = literal.sub(lambda m: '__import__("sys").prefix + r"' + m.group(2) + '"', text)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(new)
+
+
+def gather_licenses(runtime, source_license, dest):
+    """Copy the licence texts of the conda packages of the runtime environment
+    into <dest>/licenses, with those of code_aster, and write their index."""
+    out = osp.join(dest, "licenses")
+    os.makedirs(out, exist_ok=True)
+    shutil.copy2(source_license, osp.join(out, "LICENSE_code_aster.txt"))
+    index = []
+    for meta in sorted(glob.glob(osp.join(runtime, "conda-meta", "*.json"))):
+        with open(meta, encoding="utf-8") as f:
+            pkg = json.load(f)
+        texts = osp.join(pkg.get("extracted_package_dir") or "", "info", "licenses")
+        if osp.isdir(texts):
+            shutil.copytree(texts, osp.join(out, pkg["name"]), dirs_exist_ok=True)
+        else:
+            print("warning: no licence text for", pkg["name"])
+        index.append("\t".join((pkg["name"], pkg["version"], pkg.get("license", ""), pkg["url"])))
+    with open(osp.join(out, "INDEX.txt"), "w", encoding="utf-8", newline="\r\n") as f:
+        f.write("\n".join(index) + "\n")
 
 
 def component_id(rel):
@@ -192,10 +223,6 @@ def assemble(prefix, before, runtime, dest, version):
     if not files:
         sys.exit("error: no file installed by waf was found")
     print(f"{len(files)} files installed by waf")
-    refs = prefix_references(prefix, files)
-    for rel in refs:
-        print("warning: the build prefix is written in", rel)
-
     if osp.exists(dest):
         shutil.rmtree(dest)
     shutil.copytree(runtime, dest, ignore=shutil.ignore_patterns("conda-meta", "__pycache__"))
@@ -203,6 +230,14 @@ def assemble(prefix, before, runtime, dest, version):
         target = osp.join(dest, rel)
         os.makedirs(osp.dirname(target), exist_ok=True)
         shutil.copy2(osp.join(prefix, rel), target)
+        if rel.endswith(".py"):
+            relocate(target, prefix)
+    for rel in files:
+        if prefix_reference(osp.join(dest, rel), prefix):
+            print("warning: the build prefix is written in", rel)
+
+    root = osp.dirname(osp.dirname(osp.dirname(osp.dirname(osp.abspath(__file__)))))
+    gather_licenses(runtime, osp.join(root, "LICENSE"), dest)
 
     with open(osp.join(dest, "asterbridge_env.bat"), "w", newline="\r\n") as f:
         f.write(ACTIVATE.format(version=version))

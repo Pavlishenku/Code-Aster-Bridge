@@ -43,4 +43,10 @@ La chaîne de Kelvin s'écarte de la fonction de fluage de %(r1)f en valeur rela
 PRECISION = %(r2)f. Ajoutez des temps de retard (TAU) sur l'intervalle des durées.
 """
     ),
+    5: _(
+        """
+À l'âge de chargement %(r1)f, la table ne fournit que %(i1)d points de fluage pour %(i2)d temps de
+retard : réduisez TAU ou ajoutez des durées à cet âge.
+"""
+    ),
 }

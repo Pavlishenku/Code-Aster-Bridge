@@ -115,5 +115,6 @@ enchaîne les calculs et itère jusqu'à stabilisation
 
 - Sans moindres carrés ni coûts, les inégalités ne suffisent pas à
   déterminer les inconnues (pas de programmation linéaire).
-- `CALC_REGLAGE_CABLE` ne transmet pas encore les bornes ni les inégalités
-  à ses itérations de Newton.
+- Réglage linéaire. En grands déplacements, `CALC_REGLAGE_CABLE` itère
+  `CALC_REGLAGE` sur `STAT_NON_LINE` et lui transmet les bornes et les
+  inégalités (`VALE_MIN`, `VALE_MAX`, `TYPE_CIBLE` ; `calc_reglage_cable.md`).

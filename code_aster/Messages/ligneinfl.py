@@ -93,4 +93,77 @@ Lignes d'influence par le principe de Müller-Breslau : %(i1)d effets, une réso
 par effet ; %(i2)d lignes de table le long du chemin %(k1)s.
 """
     ),
+    15: _(
+        """
+Aucune maille du groupe %(k2)s ne contient le noeud du groupe %(k1)s.
+"""
+    ),
+    16: _(
+        """
+EFFET %(k1)s : le point (%(r1)f, %(r2)f, %(r3)f) n'est dans aucune maille de coque du groupe
+GROUP_MA contenant la direction DIRECTION. Vérifiez ORIGINE et DIRECTION, ou étendez GROUP_MA.
+"""
+    ),
+    17: _(
+        """
+EFFET %(k1)s : deux points d'extrapolation ont la même DISTANCE.
+"""
+    ),
+    18: _(
+        """
+La maille %(k1)s n'a pas d'épaisseur de coque dans CARA_ELEM : les contraintes en face
+supérieure ou inférieure ne concernent que les coques homogènes.
+"""
+    ),
+    19: _(
+        """
+EFFET %(k3)s : la composante %(k1)s n'existe pas dans le champ EFGE_ELNO de la maille %(k2)s.
+"""
+    ),
+    20: _(
+        """
+EFFET %(k1)s : AXE_X et AXE_Y sont nuls ou parallèles.
+"""
+    ),
+    21: _(
+        """
+EFFET %(k1)s : la coupe doit séparer deux parties. Les noeuds du groupe %(k3)s doivent être
+reliés à des mailles du groupe %(k2)s et à des mailles hors de ce groupe.
+"""
+    ),
+    22: _(
+        """
+Le groupe %(k1)s n'existe pas ou est vide (EFFET %(k2)s).
+"""
+    ),
+    23: _(
+        """
+Les mots-clés CHAM_MATER et CARA_ELEM sont obligatoires avec EFFET : le chargement conjugué
+des efforts est calculé à partir des éléments.
+"""
+    ),
+    24: _(
+        """
+La matrice est issue de l'option %(k1)s. Les efforts et contraintes demandés par EFFET sont ceux
+de l'élasticité linéaire : fournissez la matrice de RIGI_MECA. Pour un état non linéaire, utilisez
+CALC_SURF_INFL sans EFFET puis CALC_EFFORT_TANG.
+"""
+    ),
+    25: _(
+        """
+Surfaces d'influence par solution adjointe : %(i1)d effets, une résolution par effet, aux
+%(i2)d noeuds du groupe %(k1)s.
+"""
+    ),
+    26: _(
+        """
+Le résultat %(k1)s ne contient pas de caractéristiques élémentaires : renseignez CARA_ELEM.
+"""
+    ),
+    27: _(
+        """
+Le champ EFGE_ELNO du résultat %(k1)s n'existe pas au numéro d'ordre %(i1)d : calculez-le par
+CALC_CHAMP (CONTRAINTE='EFGE_ELNO').
+"""
+    ),
 }

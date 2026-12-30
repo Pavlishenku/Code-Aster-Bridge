@@ -76,6 +76,31 @@ describe('findInstallLayout', () => {
   });
 });
 
+describe('findInstallLayout, Code Aster Bridge distribution for Windows', () => {
+  it('takes the launcher of the root, not the bare one of Library/bin, and the Python shipped', () => {
+    const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'aster bridge-'));
+    try {
+      const catalogPath = path.join(dist, 'Lib', 'site-packages', 'code_aster');
+      fs.mkdirSync(path.join(catalogPath, 'Cata', 'Commands'), { recursive: true });
+      fs.mkdirSync(path.join(dist, 'Library', 'bin'), { recursive: true });
+      for (const f of ['asterbridge_env.bat', 'run_aster.bat', 'python.exe']) {
+        fs.writeFileSync(path.join(dist, f), '');
+      }
+      fs.writeFileSync(path.join(dist, 'Library', 'bin', 'run_aster.bat'), '');
+      const layout = {
+        catalogPath,
+        runCommand: path.join(dist, 'run_aster.bat'),
+        pythonPath: path.join(dist, 'python.exe'),
+      };
+      expect(findInstallLayout(dist)).toEqual(layout);
+      expect(findInstallLayout(path.join(dist, 'Library', 'bin'))).toEqual(layout);
+      expect(findInstallLayout(catalogPath)).toEqual(layout);
+    } finally {
+      fs.rmSync(dist, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('quoteRunCommand', () => {
   it('leaves paths without whitespace alone', () => {
     expect(quoteRunCommand('/opt/aster/bin/run_aster', 'linux')).toBe('/opt/aster/bin/run_aster');

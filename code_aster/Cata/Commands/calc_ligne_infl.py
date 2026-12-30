@@ -66,6 +66,9 @@ CALC_LIGNE_INFL = OPER(
             NOM_CMP=SIMP(statut="o", typ="TXM", into=("N", "VY", "VZ", "MT", "MFY", "MFZ")),
         ),
     ),
+    # moving load of the lines of EFFET: the unit force, or a unit temperature
+    # (gradient along the local axis y or z of the beams) per unit length
+    CHARGE=SIMP(statut="f", typ="TXM", defaut="FORCE", into=("FORCE", "TEMP", "GRAD_Y", "GRAD_Z")),
     # points per beam of the path in the table (EFFET)
     NB_POINT=SIMP(statut="f", typ="I", defaut=10, val_min=1),
     SOLVEUR=C_SOLVEUR("MECA_STATIQUE"),

@@ -26,8 +26,8 @@ module barre_module
 !     the elements POU_D_E and POU_D_T). The section is constant or varies
 !     as in the elements (ptka02, fun1, fun2: a property P varies as
 !     (P1^(1/n) + (P2^(1/n) - P1^(1/n)) x / L)^n):
-!       - AFFINE (tvar = 1, the height along y linear): A, IY and the shear
-!         areas n = 1, IZ and JX n = 3;
+!       - AFFINE (tvar = 1, the height along z linear): A, IZ and the shear
+!         areas n = 1, IY and JX n = 3;
 !       - HOMOTHETIQUE (tvar = 2, all dimensions linear): A and the shear
 !         areas n = 2, IY, IZ and JX n = 4.
 !
@@ -355,8 +355,8 @@ contains
         t = x/sec%l
         if (sec%tvar .eq. 1) then
             na = 1
-            ny = 1
-            nz = 3
+            ny = 3
+            nz = 1
             nj = 3
         else
             na = 2

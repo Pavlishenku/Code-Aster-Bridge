@@ -62,7 +62,7 @@ if not exist "%SRC_DIR%\.git" (
   git -C "%SRC_DIR%" clean -fdq
   if errorlevel 1 exit /b 1
 )
-for %%p in (make_shared_use_env_FC_fallback numpy_py313_compat windows_msvc_ifx windows_catalo_no_sh) do (
+for %%p in (make_shared_use_env_FC_fallback numpy_py313_compat windows_msvc_ifx windows_catalo_no_sh msvc_portable_detection run_aster_spaces) do (
   git -C "%SRC_DIR%" apply --whitespace=nowarn "%HERE%\patches\%%p.patch"
   if errorlevel 1 (
     echo error: patch %%p does not apply on HEAD
@@ -120,7 +120,8 @@ set "LDFLAGS=%LDFLAGS% mumps_common.lib dmumps.lib smumps.lib cmumps.lib zmumps.
 set "LDFLAGS=%LDFLAGS% esmumps.lib scotch.lib scotcherr.lib scotcherrexit.lib metis.lib"
 set "LDFLAGS=%LDFLAGS% med.lib medC.lib medfwrap.lib medimport.lib"
 
-for /f "usebackq delims=" %%i in (`"%PYTHON%" -c "import pathlib, sysconfig; print(pathlib.Path(sysconfig.get_path('include')).as_posix())"`) do set "PY_INCLUDE_DIR=%%i"
+:: no quote at the start of the command: cmd /c would strip it with the last one
+for /f "usebackq delims=" %%i in (`python -c "import pathlib, sysconfig; print(pathlib.Path(sysconfig.get_path('include')).as_posix())"`) do set "PY_INCLUDE_DIR=%%i"
 if not defined PY_INCLUDE_DIR exit /b 1
 set "INCLUDES_BIBC=%PREF_ROOT%/include %PY_INCLUDE_DIR% %SRC_DIR:\=/%/bibfor/include %INCLUDES_BIBC%"
 set "DEFINES=H5_BUILT_AS_DYNAMIC_LIB _CRT_SECURE_NO_WARNINGS _SCL_SECURE_NO_WARNINGS WIN32_LEAN_AND_MEAN ASTER_PLATFORM_MSVC64 ASTER_INT8"
@@ -206,10 +207,13 @@ exit /b 0
 
 :: ---------------------------------------------------------------- tests
 :tests
-:: the AsterBridge testcases first, then the "submit" selection of code_aster
+:: the AsterBridge testcases first, if the source tree has them, then the
+:: "submit" selection of code_aster
+if not exist "%HERE%\..\..\astest\abri*.comm" goto :tests_submit
 if not defined ASTER_TESTS_REGEX set "ASTER_TESTS_REGEX=^abri"
 python "%HERE%\config\run_win_testcases.py"
 if errorlevel 1 exit /b 1
+:tests_submit
 set "ASTER_TESTS_REGEX="
 set "ASTER_BUILD_TESTS=submit"
 python "%HERE%\config\run_win_testcases.py"

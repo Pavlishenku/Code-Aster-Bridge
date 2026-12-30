@@ -116,16 +116,24 @@ Table : une ligne par chaînon (`NUME_ORDRE`, `TAU` en jours, `J_KELVIN` en
   forme : la chaîne y est un compromis entre les âges, dont `ERREUR_MAX`
   donne l'écart. Il atteint 62 % entre 7 et 90 jours (fck = 50 MPa) : la
   forme produit ne convient au fib que pour un seul âge de chargement ou
-  des âges voisins. Une chaîne à amplitudes vieillissantes propres à chaque
-  chaînon (spectre de retard continu) est prévue pour lever cette limite.
+  des âges voisins ; `AMPLITUDE='CHAINON'` lève cette limite.
+- **Amplitudes propres à chaque chaînon** (`AMPLITUDE='CHAINON'`) :
+  C(t, t0) ≈ Σ J_i(t0) (1 − exp(−(t − t0)/τ_i)), J_i(t0) ≥ 0, ajustée à chaque
+  âge de chargement par moindres carrés positifs. `LISSAGE` (défaut 1e-3)
+  pénalise les différences secondes du spectre, pour que les J_i varient
+  régulièrement d'un âge à l'autre. L'écart sur le fib 2010 à 7, 28 et 90 jours
+  descend sous 2e-4. Les fonctions J_i(t0) passées à
+  `BETON_FLUA_VIEIL` sont interpolées entre les âges de la table : donner des
+  âges rapprochés.
 - **Densité des points** : l'écart n'est contrôlé qu'aux points de la
   table. Donnez plus de durées que de temps de retard (au moins deux à
   trois par décade), sans quoi la chaîne interpole les points et oscille
   entre eux. Le message `KELVIN_3` refuse une table plus courte que `TAU`.
 - **Usage** : pour un seul âge de chargement, `BETON_GRANGER` reçoit
   J_i = A(t0) `J_KELVIN` et TAUX_i = `TAU` (converti dans l'unité de temps
-  du calcul). La loi 1D de fluage vieillissant prévue pour les poutres
-  multifibres utilisera directement J_i, τ_i et A(t0).
+  du calcul). La loi 1D de fluage vieillissant des poutres multifibres,
+  `BETON_FLUA_VIEIL`, utilise directement J_i, τ_i et A(t0)
+  (`fluage_vieillissant.md`).
 
 ## Utilisation d'une chaîne dans un calcul
 

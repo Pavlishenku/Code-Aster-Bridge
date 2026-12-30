@@ -45,6 +45,7 @@ module NonLinear_module
 #include "asterfort/isfonc.h"
 #include "asterfort/mtdscr.h"
 #include "asterfort/ndynlo.h"
+#include "asterfort/ndynre.h"
 #include "asterfort/nmchex.h"
 #include "asterfort/nmrinc.h"
 #include "asterfort/nmtime.h"
@@ -849,6 +850,7 @@ contains
 ! In  hval_incr        : hat-variable for incremental values fields
 ! In  hval_algo        : hat-variable for algorithms fields
 ! In  hval_meelem      : hat-variable for elementary matrix
+! In  sddyna           : datastructure for dynamics
 !
 ! --------------------------------------------------------------------------------------------------
     subroutine updateLoadBCMatrix(listFuncActi, listLoad, &
@@ -856,7 +858,7 @@ contains
                                   modelZ, caraElemZ, &
                                   ds_material, ds_constitutive, &
                                   hval_incr, hval_algo, &
-                                  hval_meelem)
+                                  hval_meelem, sddyna)
 !   ------------------------------------------------------------------------------------------------
 ! - Parameters
         integer(kind=8), intent(in) :: listFuncActi(*)
@@ -867,12 +869,13 @@ contains
         type(NL_DS_Constitutive), intent(in) :: ds_constitutive
         character(len=19), intent(in) :: hval_incr(*), hval_algo(*)
         character(len=19), intent(in) :: hval_meelem(*)
+        character(len=19), intent(in) :: sddyna
 ! - Local
         character(len=24) :: model, caraElem
         aster_logical :: lDiriUndead, lNeumUndead
         character(len=24) :: diriElem, neumElem
-        character(len=19) :: dispPrev, dispCumu
-        real(kind=8) :: timePrev, timeCurr
+        character(len=19) :: dispPrev, dispCumu, viteCurr, acceCurr
+        real(kind=8) :: timePrev, timeCurr, dynaCoef(2), coefDisp
 !   ------------------------------------------------------------------------------------------------
 !
         model = modelZ
@@ -895,11 +898,24 @@ contains
             call nmchex(hval_meelem, 'MEELEM', 'MESUIV', neumElem)
             timePrev = diinst(sddisc, numeTime-1)
             timeCurr = diinst(sddisc, numeTime)
+            viteCurr = ' '
+            acceCurr = ' '
+            dynaCoef = 0.d0
+            if (isfonc(listFuncActi, 'DYNAMIQUE')) then
+                call nmchex(hval_incr, 'VALINC', 'VITPLU', viteCurr)
+                call nmchex(hval_incr, 'VALINC', 'ACCPLU', acceCurr)
+                coefDisp = ndynre(sddyna, 'COEF_DEPL')
+                if (ndynlo(sddyna, 'IMPLICITE') .and. coefDisp .gt. 0.d0) then
+                    dynaCoef(1) = ndynre(sddyna, 'COEF_VITE')/coefDisp
+                    dynaCoef(2) = ndynre(sddyna, 'COEF_ACCE')/coefDisp
+                end if
+            end if
             call elemNeum(listLoad, model, caraElem, &
                           ds_material%mater, ds_material%mateco, &
                           ds_constitutive%compor, &
                           timePrev, timeCurr, &
                           dispPrev, dispCumu, &
+                          viteCurr, acceCurr, dynaCoef, &
                           neumElem)
         end if
 !

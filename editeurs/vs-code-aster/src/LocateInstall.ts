@@ -1,18 +1,44 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
+import { userHasCustomPython } from './PythonEnv';
 
 export interface InstallLayout {
   /** The `code_aster` Python package (contains `Cata/Commands`), or null. */
   catalogPath: string | null;
   /** Full path of the study launcher (`bin/run_aster` or a Windows variant), or null. */
   runCommand: string | null;
+  /** Python interpreter shipped with the install (Code Aster Bridge distribution only). */
+  pythonPath?: string;
 }
 
 const RUN_ASTER_NAMES =
   process.platform === 'win32'
     ? ['run_aster.bat', 'run_aster.cmd', 'run_aster.exe', 'run_aster']
     : ['run_aster', 'run_aster.bat', 'run_aster.cmd', 'run_aster.exe'];
+
+/** Environment script at the root of the Code Aster Bridge distribution for Windows. */
+const DISTRIBUTION_ENV = 'asterbridge_env.bat';
+
+/**
+ * Code Aster Bridge distribution for Windows (zip or per-user MSI): a conda
+ * environment with its launchers at the root. `Library/bin/run_aster.bat` only
+ * works inside the activated environment, hence the lookup of the root first.
+ */
+function findDistribution(picked: string): InstallLayout | null {
+  let dir = picked;
+  for (let depth = 0; depth < 5; depth++) {
+    if (fs.existsSync(path.join(dir, DISTRIBUTION_ENV))) {
+      return {
+        catalogPath: path.join(dir, 'Lib', 'site-packages', 'code_aster'),
+        runCommand: path.join(dir, 'run_aster.bat'),
+        pythonPath: path.join(dir, 'python.exe'),
+      };
+    }
+    dir = path.dirname(dir);
+  }
+  return null;
+}
 
 /**
  * Derive both settings from a folder the user picked. Accepts the install
@@ -23,6 +49,10 @@ const RUN_ASTER_NAMES =
  * `bin/run_aster.bat` wrapper at the root; both are covered.
  */
 export function findInstallLayout(picked: string): InstallLayout {
+  const distribution = findDistribution(picked);
+  if (distribution) {
+    return distribution;
+  }
   const isCatalog = (dir: string) => fs.existsSync(path.join(dir, 'Cata', 'Commands'));
   // In the MSI, `<root>/bin/run_aster.bat` is the environment wrapper and
   // `<root>/codeaster-dist/bin/run_aster.bat` a bare `python -m run_aster`
@@ -110,6 +140,10 @@ export async function locateCodeAsterInstall(): Promise<void> {
     const alias = quoteRunCommand(layout.runCommand);
     await cfg.update('aliasForRun', alias, vscode.ConfigurationTarget.Global);
     done.push(`run command: ${alias}`);
+  }
+  if (layout.pythonPath && !userHasCustomPython()) {
+    await cfg.update('pythonExecutablePath', layout.pythonPath, vscode.ConfigurationTarget.Global);
+    done.push(`Python: ${layout.pythonPath}`);
   }
   const missing = !layout.catalogPath
     ? 'No `Cata/` catalog found there; language features keep the bundled catalog.'

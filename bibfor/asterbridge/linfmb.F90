@@ -82,6 +82,16 @@ subroutine linfmb(raide, chmat, carael, grno, dire, resu)
 !         the same abscissa, the one on the side of the smaller abscissae
 !         first; a force on a node goes into the clamps (S0 = 0).
 !
+!     CHARGE = TEMP, GRAD_Y, GRAD_Z: the moving load is a unit temperature (or
+!     a unit gradient along the local axis y or z, zero on the axis) per unit
+!     length at p, that is the free strain eps0 = alpha, or the free
+!     curvatures theta_z' = -alpha, theta_y' = alpha. The work of its nodal
+!     forces in a is S_a(p).eps0, S_a the internal forces of the unloaded
+!     beam with the end displacements of a. For an internal force of the
+!     same beam, the local term is that of the clamped beam: the elastic end
+!     displacements are minus the free ones U0, S0(xs) = -C(xs).U0. The
+!     effect of a temperature field T(x) is the integral of the line times T.
+!
 !     Table: ABSC (curvilinear abscissa of the path, sum of the chords) and
 !     one column per effect, at the nodes, NB_POINT - 1 points inside each
 !     beam of the path and the sections inside a beam.
@@ -93,7 +103,7 @@ subroutine linfmb(raide, chmat, carael, grno, dire, resu)
     real(kind=8) :: xl, tlen, qloc(3), cm(6, 12), dd(12), t
     character(len=8) :: model, mesh, k8b, nomma
     character(len=14) :: nume
-    character(len=16) :: nomch, nomcmp, nomeff
+    character(len=16) :: nomch, nomcmp, nomeff, charge
     character(len=19) :: raidfa, matpre, solveu, vcine
     real(kind=8), pointer :: vcin(:) => null()
     character(len=24) :: grp, grma, kval(2)
@@ -126,6 +136,8 @@ subroutine linfmb(raide, chmat, carael, grno, dire, resu)
     call jeveuo(nume//'.NUME.DEEQ', 'L', vi=deeq)
     nbpt = 10
     call getvis(' ', 'NB_POINT', scal=nbpt, nbret=nbret)
+    charge = 'FORCE'
+    call getvtx(' ', 'CHARGE', scal=charge, nbret=nbret)
 !
 ! - Path and its beams
 !
@@ -390,6 +402,17 @@ contains
         end do
     end subroutine elem_lin
 !
+! End displacements, in the local axes of the beam i0 of the path, of the
+! solution of the effect ie0
+    subroutine end_disp(ie0, i0, ua, ub)
+        integer(kind=8), intent(in) :: ie0, i0
+        real(kind=8), intent(out) :: ua(6), ub(6)
+        ua(1:3) = matmul(pgl(:, :, i0), nodal(ie0, enod(1, i0), 1_8))
+        ua(4:6) = matmul(pgl(:, :, i0), nodal(ie0, enod(1, i0), 4_8))
+        ub(1:3) = matmul(pgl(:, :, i0), nodal(ie0, enod(2, i0), 1_8))
+        ub(4:6) = matmul(pgl(:, :, i0), nodal(ie0, enod(2, i0), 4_8))
+    end subroutine end_disp
+!
 ! Deflected shape of the effect ie0 at the local abscissa x of the beam i0
 ! of the path, along the direction of the force
     function deflect(ie0, i0, x) result(w)
@@ -397,21 +420,46 @@ contains
         real(kind=8), intent(in) :: x
         real(kind=8) :: w
         real(kind=8) :: ua(6), ub(6), ff(6), ss(6), dd0(6)
-        integer(kind=8) :: kk, ier0, idum(1)
+        integer(kind=8) :: ier0, idum(1)
         real(kind=8) :: rdum(3, 1), xdum(1)
         idum = 0
         rdum = 0.d0
         xdum = 0.d0
-        do kk = 1, 3
-            ua(kk) = dot_product(pgl(kk, :, i0), nodal(ie0, enod(1, i0), 1_8))
-            ua(kk+3) = dot_product(pgl(kk, :, i0), nodal(ie0, enod(1, i0), 4_8))
-            ub(kk) = dot_product(pgl(kk, :, i0), nodal(ie0, enod(2, i0), 1_8))
-            ub(kk+3) = dot_product(pgl(kk, :, i0), nodal(ie0, enod(2, i0), 4_8))
-        end do
+        call end_disp(ie0, i0, ua, ub)
         call bar_end_force(secs(i0), ua, ub, ff, ier0)
         call bar_state(secs(i0), 0_8, idum, idum, xdum, xdum, rdum, ff, ua, x, ss, dd0)
         w = dot_product(dire, matmul(transpose(pgl(:, :, i0)), dd0(1:3)))
     end function deflect
+!
+! Effect ie0 of a unit temperature or gradient per unit length at the local
+! abscissa x of the beam i0
+    function thermal(ie0, i0, x) result(w)
+        integer(kind=8), intent(in) :: ie0, i0
+        real(kind=8), intent(in) :: x
+        real(kind=8) :: w
+        real(kind=8) :: ua(6), ub(6), ff(6), ss(6), dd0(6), eps0(6), cc(6, 12), arm
+        integer(kind=8) :: ier0, idum(1)
+        real(kind=8) :: rdum(3, 1), xdum(1)
+        idum = 0
+        rdum = 0.d0
+        xdum = 0.d0
+        eps0 = 0.d0
+        if (charge .eq. 'TEMP') eps0(1) = secs(i0)%alpha
+        if (charge .eq. 'GRAD_Z') eps0(5) = secs(i0)%alpha
+        if (charge .eq. 'GRAD_Y') eps0(6) = -secs(i0)%alpha
+        call end_disp(ie0, i0, ua, ub)
+        call bar_end_force(secs(i0), ua, ub, ff, ier0)
+        call bar_state(secs(i0), 0_8, idum, idum, xdum, xdum, rdum, ff, ua, x, ss, dd0)
+        w = dot_product(ss, eps0)
+        if (ntyp(ie0) .ne. 3 .or. ecel(ie0) .ne. pcel(i0)) return
+! ----- free displacements of the end 2, the end 1 being fixed
+        arm = secs(i0)%l-x
+        ub = eps0
+        ub(2) = eps0(6)*arm
+        ub(3) = -eps0(5)*arm
+        call elem_lin(secs(i0), exs(ie0), cc)
+        w = w-dot_product(cc(ncmp(ie0), 7:12), ub)
+    end function thermal
 !
 ! Effect ie0 of the force at the local abscissa x inside the beam i0: values
 ! for the force on the side of the smaller (vb) and larger (va) abscissae of
@@ -422,6 +470,11 @@ contains
         real(kind=8), intent(out) :: vb, va
         real(kind=8) :: ss(6), sr, sl, w
         integer(kind=8) :: ier0
+        if (charge .ne. 'FORCE') then
+            vb = thermal(ie0, i0, x)
+            va = vb
+            return
+        end if
         w = deflect(ie0, i0, x)
         vb = w
         va = w
@@ -455,6 +508,13 @@ contains
         integer(kind=8), intent(in) :: ie0, k0
         real(kind=8), intent(out) :: vb, va
         real(kind=8) :: w
+        if (charge .ne. 'FORCE') then
+            if (k0 .gt. 1) vb = thermal(ie0, k0-1, end_x(k0-1, .false.))
+            if (k0 .le. ns) va = thermal(ie0, k0, end_x(k0, .true.))
+            if (k0 .eq. 1) vb = va
+            if (k0 .gt. ns) va = vb
+            return
+        end if
         if (k0 .gt. 1) then
             w = deflect(ie0, k0-1, end_x(k0-1, .false.))
         else

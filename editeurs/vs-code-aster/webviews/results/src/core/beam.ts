@@ -105,9 +105,18 @@ export function diagramDirection(component: string, axes: Axes, viewDepth: Vec3)
  * Abscissa (0..1) along a beam of the points of an element value. ELNO: the nodes, the
  * ends then the middle node of an SE3. ELGA: code_aster's beams (te0144: POU_D_E,
  * POU_D_T) store the generalised forces at the ends (2 points) or at the ends and the
- * middle (3 points), although the MED file names the Gauss family of the element.
+ * middle (3 points), although the MED file names the Gauss family of the element. The
+ * multifibre beams store theirs at the Gauss points: give then the coordinates (-1..1) of
+ * the points in `gauss`.
  */
-export function pointAbscissae(perCell: number, support: 'ELNO' | 'ELGA'): number[] {
+export function pointAbscissae(
+  perCell: number,
+  support: 'ELNO' | 'ELGA',
+  gauss?: number[]
+): number[] {
+  if (gauss) {
+    return gauss.map((g) => (1 + g) / 2);
+  }
   if (perCell === 1) {
     return [0.5];
   }

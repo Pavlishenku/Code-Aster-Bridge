@@ -65,6 +65,10 @@ KEL = CALC_CHAINE_KELVIN(TABLE=LOI).EXTR_TABLE().values()
 # J_i(t) = J_KELVIN_i x A(t), A(t) = beta(t)/beta(7) pour l'EC2 (B.5, B.9)
 ```
 
+Loi sans forme produit (fib 2010) : `AMPLITUDE="CHAINON"` donne J_i à chaque âge
+de la table (`AGE_CHARG`, `TAU`, `J_KELVIN`) ; chaque J_i devient une fonction de
+l'âge, interpolée en logarithme de l'âge.
+
 Variables internes : `UKEL1` à `UKEL16`, `EPSFLU` (déformation de fluage
 cumulée), `EPSRET` (retrait imposé), `INST_ORIG` (origine des âges).
 
@@ -78,5 +82,6 @@ cumulée), `EPSRET` (retrait imposé), `INST_ORIG` (origine des âges).
 - **Retrait** : imposé comme une fonction du temps, identique pour toutes les
   fibres d'un même matériau.
 - **Chaîne** : la qualité de la fonction de fluage dépend de l'ajustement ;
-  la forme produit ne convient au fib 2010 que pour des âges de chargement
-  voisins (voir `lois_differees.md`).
+  la forme produit ne convient pas au fib 2010 sur plusieurs âges
+  (`AMPLITUDE='CHAINON'`, voir `lois_differees.md`) ; avec des amplitudes par
+  chaînon, les âges de la table doivent être rapprochés.

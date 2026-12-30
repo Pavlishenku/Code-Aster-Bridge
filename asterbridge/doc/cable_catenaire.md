@@ -118,6 +118,16 @@ sin²θ, θ l'angle du vent et du câble. La charge dépend de la forme cherché
 - **Vent de `AFFE_CHAR_MECA`** (valeurs réelles) : il porte des fonctions de
   la vitesse du vent, propres aux poutres ; il n'est pas accepté.
 
+### Tangente en dynamique
+
+Dans un schéma implicite, la vitesse et l'accélération dépendent du
+déplacement : δv = γ/(β Δt) δu, δa = δu/(β Δt²) pour Newmark. La matrice de la
+charge (`RIGI_MECA_SF1D1D`) contient donc −∂q/∂v γ/(β Δt) − ∂q/∂a /(β Δt²),
+avec les termes de position et de corde ; Newton converge quadratiquement.
+Les dérivées des fonctions sont calculées par différences centrées. Sont
+concernés `CABLE_CATENAIRE` et `CABLE`. Le vent donné par un `EVOL_CHAR`
+(vitesse relative) et les poutres `POU_D_T_GD` n'ont pas ces termes.
+
 ### Méthode de tir
 
 Pour une charge donnée par des fonctions (vent ou non), l'état (N, x) obéit
@@ -243,9 +253,7 @@ régulièrement sur la longueur à vide (11 par défaut) :
   ultérieur passe par le déplacement des ancrages.
 - Charge répartie : forces seulement ; une seule charge répartie par
   élément ; le repère local reste celui de la corde du maillage ; VITE_* et
-  ACCE_* ne sont vérifiés que pour un mouvement uniforme, et la dérivée de
-  la charge par rapport à la vitesse n'est pas dans la tangente (convergence
-  linéaire en dynamique ; code_aster refuse ces charges en statique,
+  ACCE_* demandent la dynamique (code_aster les refuse en statique,
   `CHARGES9_6`) ; `SIEF_ELGA` et V1 sans la charge répartie
   (`POST_CABLE` donne la tension exacte). Les charges ponctuelles en travée
   passent par un nœud.

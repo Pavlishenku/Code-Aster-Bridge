@@ -7,28 +7,44 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { readResultsCatalog, readResultsSeries } from './med/medClient';
+import { readResultsCases, readResultsCatalog } from './med/medClient';
+import type { CaseRequest } from './med/resultsTypes';
+
+/** What the webview posts (webviews/results/src/host.ts). */
+interface ViewerMessage {
+  type: 'ready' | 'cases' | 'save' | 'copy' | 'combinations';
+  id?: number;
+  cases?: CaseRequest[];
+  sub?: string;
+  /** save: proposed file name and content (text, or base64 for an image) */
+  name?: string;
+  text?: string;
+  base64?: string;
+  /** named combinations of the file, kept in the workspace state */
+  combinations?: unknown[];
+}
 
 export class ResultsViewer {
   public static readonly viewType = 'vs-code-aster.resultsViewer';
   private static open = new Map<string, ResultsViewer>();
 
   /** Opens (or reveals) the viewer of a MED file. */
-  public static show(extensionRoot: string, file: string): void {
+  public static show(extensionRoot: string, file: string, memento?: vscode.Memento): void {
     const existing = ResultsViewer.open.get(file);
     if (existing) {
       existing.panel.reveal();
       void existing.sendCatalog();
       return;
     }
-    ResultsViewer.open.set(file, new ResultsViewer(extensionRoot, file));
+    ResultsViewer.open.set(file, new ResultsViewer(extensionRoot, file, memento));
   }
 
   private readonly panel: vscode.WebviewPanel;
 
   private constructor(
     private readonly extensionRoot: string,
-    private readonly file: string
+    private readonly file: string,
+    private readonly memento?: vscode.Memento
   ) {
     const htmlDir = path.join(extensionRoot, 'webviews', 'results', 'dist');
     this.panel = vscode.window.createWebviewPanel(
@@ -61,10 +77,15 @@ export class ResultsViewer {
   private async sendCatalog(): Promise<void> {
     try {
       const catalog = await readResultsCatalog(this.file);
-      void this.panel.webview.postMessage({ type: 'catalog', catalog });
+      const combinations = this.memento?.get(this.combinationsKey) ?? [];
+      void this.panel.webview.postMessage({ type: 'catalog', catalog, combinations });
     } catch (err) {
       this.fail(err);
     }
+  }
+
+  private get combinationsKey(): string {
+    return `resultsViewer.combinations:${this.file}`;
   }
 
   private fail(err: unknown, id?: number): void {
@@ -72,17 +93,37 @@ export class ResultsViewer {
     void this.panel.webview.postMessage({ type: 'error', id, message });
   }
 
-  private async onMessage(msg: { type: string; id?: number; field?: string; steps?: string[] }) {
-    if (msg.type === 'ready') {
-      await this.sendCatalog();
-    } else if (msg.type === 'series' && msg.field && msg.steps) {
-      try {
-        const data = await readResultsSeries(this.file, msg.field, msg.steps);
-        void this.panel.webview.postMessage({ type: 'series', id: msg.id, data });
-      } catch (err) {
-        this.fail(err, msg.id);
+  private async onMessage(msg: ViewerMessage): Promise<void> {
+    try {
+      if (msg.type === 'ready') {
+        await this.sendCatalog();
+      } else if (msg.type === 'cases' && msg.cases) {
+        const data = await readResultsCases(this.file, msg.cases, msg.sub);
+        void this.panel.webview.postMessage({ type: 'cases', id: msg.id, data });
+      } else if (msg.type === 'save' && msg.name) {
+        await this.save(msg.name, msg.text, msg.base64);
+      } else if (msg.type === 'copy' && msg.text !== undefined) {
+        await vscode.env.clipboard.writeText(msg.text);
+        void vscode.window.setStatusBarMessage('Profile copied to the clipboard', 3000);
+      } else if (msg.type === 'combinations') {
+        await this.memento?.update(this.combinationsKey, msg.combinations);
       }
+    } catch (err) {
+      this.fail(err, msg.id);
     }
+  }
+
+  /** Writes an exported file where the user chooses, next to the MED file by default. */
+  private async save(name: string, text?: string, base64?: string): Promise<void> {
+    const target = await vscode.window.showSaveDialog({
+      defaultUri: vscode.Uri.file(path.join(path.dirname(this.file), name)),
+    });
+    if (!target) {
+      return;
+    }
+    const data = base64 === undefined ? Buffer.from(text ?? '') : Buffer.from(base64, 'base64');
+    await vscode.workspace.fs.writeFile(target, data);
+    void vscode.window.setStatusBarMessage(`Saved ${path.basename(target.fsPath)}`, 5000);
   }
 }
 

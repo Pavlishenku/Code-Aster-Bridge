@@ -92,6 +92,8 @@ MVECTUR = ArrayOfComponents(phys=PHY.VDEP_R, locatedComponents=DDL_MECA)
 
 MMATUUR = ArrayOfComponents(phys=PHY.MDEP_R, locatedComponents=DDL_MECA)
 
+MMATUNS = ArrayOfComponents(phys=PHY.MDNS_R, locatedComponents=DDL_MECA)
+
 
 # ------------------------------------------------------------
 class MECABL2(Element):
@@ -308,6 +310,20 @@ class MECABL2(Element):
                 (SP.PMATERC, LC.CMATERC),
             ),
             para_out=((SP.PMATUUR, MMATUUR),),
+        ),
+        OP.RIGI_MECA_SF1D1D(
+            te=161,
+            para_in=(
+                (SP.PACCPLU, DDL_MECA),
+                (SP.PCOEFDY, LC.CINDICR),
+                (SP.PDEPLMR, DDL_MECA),
+                (SP.PDEPLPR, DDL_MECA),
+                (SP.PFF1D1D, CFORCEF),
+                (SP.PGEOMER, NGEOMER),
+                (SP.PINSTR, CTEMPSR),
+                (SP.PVITPLU, DDL_MECA),
+            ),
+            para_out=((SP.PMATUNS, MMATUNS),),
         ),
         OP.RIGI_MECA_TANG(
             te=160,

@@ -98,6 +98,21 @@ retenu à leurs positions réelles ; `CALC_CHAR_BARRE` (`TRAFIC`) les applique
 dans les poutres et `POST_BARRE` donne l'effet dans la section
 (`calc_trafic.md`, `charges_barres.md`).
 
+## Charge thermique mobile (`CHARGE`)
+
+Avec `EFFET`, `CHARGE` remplace la force par une action thermique unitaire
+appliquée en un point de l'axe des poutres du chemin :
+
+| `CHARGE` | Action en x |
+|---|---|
+| `FORCE` (défaut) | force unitaire `DIRECTION` |
+| `TEMP` | 1 °C sur une longueur unité (allongement α) |
+| `GRAD_Y`, `GRAD_Z` | gradient de 1 °C/m selon l'axe local y ou z, sur une longueur unité (rotation α) |
+
+L'effet d'une distribution T(x) est l'intégrale de la ligne multipliée par T(x).
+La ligne est obtenue par la même solution adjointe : α fois l'effort normal ou
+le moment fléchissant de cette solution. Elle est exacte entre les noeuds.
+
 ## Sur la rigidité tangente d'un état non linéaire
 
 Pour une structure en grands déplacements (ponts suspendus, haubans), la

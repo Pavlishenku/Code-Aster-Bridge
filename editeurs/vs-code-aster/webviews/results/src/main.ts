@@ -3,21 +3,33 @@
  * the MED file (src/ResultsViewer.ts) and answers the requests posted here.
  */
 import './style.css';
-import type { CatalogPayload, FieldInfo, FieldPayload } from '../../../src/med/resultsTypes';
+import type {
+  CaseRequest,
+  CatalogPayload,
+  FieldInfo,
+  FieldPayload,
+} from '../../../src/med/resultsTypes';
+import { isLinearQuantity } from '../../../src/med/superposition';
+import { CombinationsPanel } from './combinationsPanel';
+import { combinationCase, parseCombinations, stepCase, stepLabel } from './core/cases';
+import type { Combination } from './core/cases';
 import { formatValue } from './core/colors';
+import { extremes } from './core/extremes';
 import { buildScene, envelope, localYOf, nodeMotion } from './core/model';
 import type { Scene } from './core/model';
-import { fitCamera, preferredView, standardView } from './core/view';
+import type { PlotTheme } from './core/profileSvg';
+import { reportHtml } from './core/report';
+import type { ReportRow } from './core/report';
+import { lengthUnit, unitOf, withUnit } from './core/units';
+import type { Unit, UnitSystem } from './core/units';
+import { basis, fitCamera, preferredView, standardView } from './core/view';
 import type { Camera, ViewName } from './core/view';
+import { clearCache, connect, copy, fetchCases, save, storeCombinations } from './host';
+import { ProfilePanel } from './profilePanel';
+import type { Shown } from './profilePanel';
 import { draw, drawSeries, maxAbs, pick, valueAt, valueRange } from './render';
 import type { DrawState, HitIndex, LabelMode, Picked, Representation, Theme } from './render';
 import type { Vec3 } from './core/vec';
-
-interface VsCodeApi {
-  postMessage(message: unknown): void;
-}
-declare function acquireVsCodeApi(): VsCodeApi;
-const vscode = acquireVsCodeApi();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ui = {
@@ -26,7 +38,9 @@ const ui = {
   comp: $<HTMLSelectElement>('comp'),
   step: $<HTMLSelectElement>('step'),
   stepRange: $<HTMLInputElement>('stepRange'),
-  envelope: $<HTMLInputElement>('envelope'),
+  sub: $<HTMLSelectElement>('sub'),
+  subLabel: $<HTMLLabelElement>('subLabel'),
+  envelope: $<HTMLSelectElement>('envelope'),
   deformed: $<HTMLInputElement>('deformed'),
   ampl: $<HTMLInputElement>('ampl'),
   animate: $<HTMLInputElement>('animate'),
@@ -41,60 +55,37 @@ const ui = {
   evo: $<HTMLDivElement>('evo'),
   series: $<HTMLCanvasElement>('series'),
   closeEvo: $<HTMLButtonElement>('closeEvo'),
+  units: $<HTMLSelectElement>('units'),
+  combos: $<HTMLDivElement>('combos'),
+  showCombos: $<HTMLButtonElement>('showCombos'),
+  export: $<HTMLDivElement>('export'),
+  showExport: $<HTMLButtonElement>('showExport'),
+  exportScale: $<HTMLSelectElement>('exportScale'),
+  exportPaper: $<HTMLInputElement>('exportPaper'),
 };
 
 let catalog: CatalogPayload | undefined;
 let scene: Scene | undefined;
 let cam: Camera | undefined;
+/** the whole structure is in view: no pan nor zoom since the last fit */
+let framed = false;
 let hits: HitIndex | undefined;
 let current: FieldPayload | undefined;
 let deform: FieldPayload | undefined;
-let env: { min: FieldPayload; max: FieldPayload } | undefined;
+/** min and max over several cases, with the cases themselves */
+interface Envelope {
+  min: FieldPayload;
+  max: FieldPayload;
+  cases: FieldPayload[];
+  labels: string[];
+  labelsFr: string[];
+}
+let env: Envelope | undefined;
 let representation: Representation = 'colors';
 let picked: Picked | undefined;
 let hovered: Picked | undefined;
 let phase = 0;
 let animating = false;
-
-// ---------------------------------------------------------------- requests to the host
-
-const cache = new Map<string, FieldPayload>();
-const waiting = new Map<
-  number,
-  { resolve: (v: FieldPayload[]) => void; reject: (e: Error) => void }
->();
-let nextId = 1;
-
-async function fetchSteps(field: string, steps: string[]): Promise<FieldPayload[]> {
-  const missing = steps.filter((s) => !cache.has(`${field}|${s}`));
-  if (missing.length) {
-    const id = nextId++;
-    const data = await new Promise<FieldPayload[]>((resolve, reject) => {
-      waiting.set(id, { resolve, reject });
-      vscode.postMessage({ type: 'series', id, field, steps: missing });
-    });
-    data.forEach((d) => cache.set(`${field}|${d.stepKey}`, d));
-  }
-  return steps.map((s) => cache.get(`${field}|${s}`)!);
-}
-
-window.addEventListener('message', (event: MessageEvent) => {
-  const msg = event.data;
-  if (msg.type === 'catalog') {
-    init(msg.catalog as CatalogPayload);
-  } else if (msg.type === 'series') {
-    const w = waiting.get(msg.id);
-    waiting.delete(msg.id);
-    w?.resolve(msg.data as FieldPayload[]);
-  } else if (msg.type === 'error') {
-    const w = msg.id !== undefined ? waiting.get(msg.id) : undefined;
-    if (w) {
-      waiting.delete(msg.id);
-      w.reject(new Error(msg.message));
-    }
-    setStatus(msg.message, true);
-  }
-});
 
 function setStatus(text: string, error = false): void {
   ui.status.textContent = text;
@@ -139,6 +130,80 @@ function options(select: HTMLSelectElement, items: [string, string][], keep = tr
   }
 }
 
+const SUB_TEXTS = {
+  fibres: ['fibres', 'fibre', 'fibres', 'fibre'],
+  layers: ['layer points', 'layer', 'points des couches', 'couche'],
+  pipe: ['section points', 'point', 'points de la section', 'point'],
+  points: ['sub-points', 'sub-point', 'sous-points', 'sous-point'],
+};
+
+/** Choices among the sub-points of a field, [value, English text, French text]. */
+function subPointChoices(f: FieldInfo): [string, string, string][] {
+  const layouts = f.subPoints ?? [];
+  if (!layouts.length) {
+    return [];
+  }
+  const mixed = layouts.some((l) => l.kind !== layouts[0].kind);
+  const [many, , manyFr] = SUB_TEXTS[mixed ? 'points' : layouts[0].kind];
+  const out: [string, string, string][] = [
+    ['max', `max of the ${many}`, `maximum sur les ${manyFr}`],
+    ['min', `min of the ${many}`, `minimum sur les ${manyFr}`],
+    ['abs', `largest |value| of the ${many}`, `plus grande valeur absolue sur les ${manyFr}`],
+  ];
+  if (layouts.every((l) => l.kind === 'layers')) {
+    out.push(['first', 'bottom skin', 'peau inférieure'], ['last', 'top skin', 'peau supérieure']);
+  }
+  for (const l of layouts) {
+    const [, one, , oneFr] = SUB_TEXTS[l.kind];
+    const where = layouts.length > 1 ? ` [${l.section || l.id}]` : '';
+    for (let k = 0; k < l.count; k++) {
+      const at = l.positions?.[k].map(formatValue);
+      let en = `${one} ${k + 1}`;
+      let fr = `${oneFr} ${k + 1}`;
+      if (l.kind === 'layers') {
+        const layer = Math.floor(k / 3) + 1;
+        en = `layer ${layer} ${['bottom', 'middle', 'top'][k % 3]}`;
+        fr = `couche ${layer} ${['bas', 'milieu', 'haut'][k % 3]}`;
+      } else if (l.kind === 'fibres' && at) {
+        en += ` (y = ${at[0]}, z = ${at[1]})`;
+        fr += ` (y = ${at[0]}, z = ${at[1]})`;
+      }
+      out.push([`${l.id}#${k}`, en + where, fr + where]);
+    }
+  }
+  return out;
+}
+
+/** The combination selected in the list of steps, if one is. */
+function selectedCombination(): Combination | undefined {
+  const v = ui.step.value;
+  return v.startsWith('c') ? combos.list[Number(v.slice(1))] : undefined;
+}
+
+/** Order number of the step shown, or of the last one before a combination was chosen. */
+function shownStep(f: FieldInfo) {
+  return f.steps[Number(ui.stepRange.value)] ?? f.steps[0];
+}
+
+const timed = (f: FieldInfo) => f.steps.some((s) => s.time !== 0);
+const inFrench = (label: string) => label.replace(/^order /, 'ordre ');
+
+function fillSteps(f: FieldInfo, keep: boolean): void {
+  const steps = f.steps.map((s, i): [string, string] => [
+    String(i),
+    `${s.order}${timed(f) ? `  (t = ${formatValue(s.time)})` : ''}`,
+  ]);
+  const linear = isLinearQuantity(f.quantity);
+  const own = linear ? combos.list.map((c, i): [string, string] => [`c${i}`, c.name]) : [];
+  options(ui.step, [...steps, ...own], keep);
+  ui.envelope.options[1].disabled = f.steps.length < 2;
+  ui.envelope.options[2].disabled = own.length < 1;
+  ui.envelope.disabled = representation === 'deformed';
+  if (ui.envelope.disabled || ui.envelope.selectedOptions[0]?.disabled) {
+    ui.envelope.value = '';
+  }
+}
+
 function fillFields(): void {
   options(
     ui.field,
@@ -157,40 +222,36 @@ function fillField(): void {
     ui.comp,
     f.components.map((c, i) => [String(i), c])
   );
-  const timeLabel = f.steps.some((s) => s.time !== 0) ? 't = ' : '';
+  const subs = subPointChoices(f);
+  ui.subLabel.hidden = !subs.length;
   options(
-    ui.step,
-    f.steps.map((s, i) => [
-      String(i),
-      `${s.order}${timeLabel ? `  (${timeLabel}${formatValue(s.time)})` : ''}`,
-    ]),
-    false
+    ui.sub,
+    subs.map(([v, text]) => [v, text])
   );
   ui.stepRange.max = String(f.steps.length - 1);
-  ui.stepRange.value = ui.step.value = '0';
+  ui.stepRange.value = '0';
   ui.stepRange.disabled = f.steps.length < 2;
-  ui.envelope.disabled = f.steps.length < 2 || representation === 'deformed';
-  if (ui.envelope.disabled) {
-    ui.envelope.checked = false;
-  }
+  fillSteps(f, false);
   ui.deformed.checked = representation === 'deformed';
   picked = undefined;
   ui.evo.hidden = true;
   void loadStep(true);
 }
 
-/** Displacement field of the same result at the same order number, for the deformed shape. */
-function displacementFor(
-  f: FieldInfo,
-  order: number
-): { field: FieldInfo; key: string } | undefined {
-  if (DISPLACEMENTS.has(f.quantity) && f.support === 'NODE') {
-    const s = f.steps.find((x) => x.order === order);
-    return s ? { field: f, key: s.key } : undefined;
+/** Displacements of what is shown (step or combination), for the deformed shape. */
+function displacementFor(f: FieldInfo): CaseRequest | undefined {
+  const combination = selectedCombination();
+  if (combination) {
+    try {
+      return combinationCase(combination, catalog!.fields, 'DEPL');
+    } catch {
+      return undefined; // a result of the combination has no DEPL
+    }
   }
-  const d = fieldsOf(f.result).find((x) => x.quantity === 'DEPL');
-  const s = d?.steps.find((x) => x.order === order);
-  return d && s ? { field: d, key: s.key } : undefined;
+  const own = DISPLACEMENTS.has(f.quantity) && f.support === 'NODE';
+  const d = own ? f : fieldsOf(f.result).find((x) => x.quantity === 'DEPL');
+  const s = d?.steps.find((x) => x.order === shownStep(f).order);
+  return d && s ? stepCase(d, s) : undefined;
 }
 
 /** Amplification that shows the largest displacement over the steps at a tenth of the structure. */
@@ -250,41 +311,57 @@ function referenceOf(comp: number): number | undefined {
   return refMemo.value;
 }
 
+/** What the step list and the envelope list ask for, with names in English and in French. */
+function requested(f: FieldInfo): { shown: CaseRequest; label: string; over: CaseRequest[] } {
+  const combination = selectedCombination();
+  const over =
+    ui.envelope.value === 'steps'
+      ? f.steps.map((s) => stepCase(f, s))
+      : ui.envelope.value === 'combinations'
+        ? combos.list.map((c) => combinationCase(c, catalog!.fields, f.quantity))
+        : [];
+  return {
+    shown: combination
+      ? combinationCase(combination, catalog!.fields, f.quantity)
+      : stepCase(f, shownStep(f)),
+    label: combination ? combination.name : stepLabel(shownStep(f), timed(f)),
+    over,
+  };
+}
+
 let loading = 0;
+let shownLabel = '';
 async function loadStep(resetAmplification = false): Promise<void> {
   const f = selectedField();
   if (!f || !scene) {
     return;
   }
   const ticket = ++loading;
-  const step = f.steps[Number(ui.step.value)];
   try {
     setStatus('Reading...');
+    const want = requested(f);
+    const sub = ui.subLabel.hidden ? '' : ui.sub.value;
     if (resetAmplification) {
       allSteps =
         f.steps.length <= WHOLE
-          ? await fetchSteps(
-              f.name,
-              f.steps.map((s) => s.key)
+          ? await fetchCases(
+              f.steps.map((s) => stepCase(f, s)),
+              sub
             )
           : undefined;
     }
-    const [values] = await fetchSteps(f.name, [step.key]);
-    let d: FieldPayload | undefined;
-    let dAll: FieldPayload[] = [];
-    if (ui.deformed.checked) {
-      const src = displacementFor(f, step.order);
-      d = src ? (await fetchSteps(src.field.name, [src.key]))[0] : undefined;
-      dAll = src && src.field.name === f.name && allSteps ? allSteps : d ? [d] : [];
-    }
-    let e: typeof env;
-    if (ui.envelope.checked) {
-      e = envelope(
-        await fetchSteps(
-          f.name,
-          f.steps.map((s) => s.key)
-        )
-      );
+    const [values] = await fetchCases([want.shown], sub);
+    const src = ui.deformed.checked ? displacementFor(f) : undefined;
+    const d = src ? (await fetchCases([src], ''))[0] : undefined;
+    const own = src?.terms[0].field === f.name;
+    let e: Envelope | undefined;
+    if (want.over.length) {
+      const cases = await fetchCases(want.over, sub);
+      const labels =
+        ui.envelope.value === 'steps'
+          ? f.steps.map((s) => stepLabel(s, timed(f)))
+          : combos.list.map((c) => c.name);
+      e = { ...envelope(cases), cases, labels, labelsFr: labels.map(inFrench) };
     }
     if (ticket !== loading) {
       return;
@@ -292,28 +369,49 @@ async function loadStep(resetAmplification = false): Promise<void> {
     current = values;
     deform = d;
     env = e;
+    shownLabel = want.label;
     if (d && (resetAmplification || !Number(ui.ampl.value))) {
-      ui.ampl.value = String(autoAmplification(dAll));
+      ui.ampl.value = String(autoAmplification(own && allSteps ? allSteps : [d]));
     }
     if (resetAmplification && representation === 'deformed') {
       ui.comp.value = String(dominantTranslation(values));
     }
     ui.ampl.disabled = ui.animate.disabled = !d;
-    setStatus(describe(f, step.order, step.time));
+    setStatus(describe(f));
     if (picked) {
       void showEvolution();
     }
+    profilePanel.render();
     render();
   } catch (err) {
-    setStatus(err instanceof Error ? err.message : String(err), true);
+    if (ticket === loading) {
+      // the lists name what was asked: nothing of the previous choice stays in sight
+      current = deform = env = picked = undefined;
+      ui.evo.hidden = true;
+      profilePanel.render();
+      render();
+      setStatus(err instanceof Error ? err.message : String(err), true);
+    }
   }
 }
 
-function describe(f: FieldInfo, order: number, time: number): string {
+function describe(f: FieldInfo): string {
+  const linear =
+    selectedCombination() || ui.envelope.value === 'combinations' ? ' - linear superposition' : '';
   const what = env
-    ? 'envelope over all steps'
-    : `order ${order}${time !== 0 ? `, t = ${formatValue(time)}` : ''}`;
-  return `${f.result} ${f.quantity} (${f.support}) - ${what}`;
+    ? ui.envelope.value === 'steps'
+      ? 'envelope over all steps'
+      : `envelope of ${env.labels.join(', ')}`
+    : shownLabel;
+  const sub = ui.subLabel.hidden ? '' : `, ${ui.sub.selectedOptions[0]?.textContent ?? ''}`;
+  const mean =
+    f.support === 'ELGA' && scene?.faces.length ? ' - plates: mean of the Gauss points' : '';
+  return `${f.result} ${f.quantity} (${f.support}${sub}) - ${what}${linear}${mean}`;
+}
+
+function shownUnit(comp: number): Unit {
+  const f = selectedField();
+  return unitOf(ui.units.value as UnitSystem, f?.quantity ?? '', f?.components[comp] ?? '');
 }
 
 // ---------------------------------------------------------------- drawing
@@ -366,6 +464,8 @@ function state(): DrawState | undefined {
     showUndeformed: true,
     showAxes: ui.axes.checked,
     showNodes: ui.nodes.checked,
+    unit: shownUnit(comp),
+    chain: profilePanel.open ? profilePanel.chain : undefined,
     highlight: hovered ?? picked,
   };
   if (current && representation !== 'arrows') {
@@ -414,6 +514,7 @@ function fit(view?: ViewName): void {
     ? standardView(view)
     : (cam ?? standardView(preferredView(catalog!.mesh.coords)));
   const pts: Vec3[] = scene.usedNodes.map((n) => scene!.coords[n]);
+  framed = true;
   cam = fitCamera(pts, { yaw: orientation.yaw, pitch: orientation.pitch }, r.width, r.height, 0.75);
   render();
 }
@@ -427,6 +528,9 @@ function pickText(p: Picked): string {
   }
   const f = selectedField()!;
   const comp = f.components[st.comp];
+  const { factor, label } = shownUnit(st.comp);
+  const show = (field: FieldPayload) =>
+    `${formatValue(valueAt(st, field, p) * factor)}${label ? ` ${label}` : ''}`;
   const groups = (g: number[]) =>
     g.length ? ` (${g.map((k) => scene!.cellGroups[k]).join(', ')})` : '';
   let head: string;
@@ -438,9 +542,13 @@ function pickText(p: Picked): string {
     head = `Cell #${p.face.number}${groups(p.face.groups)}, mean`;
   }
   if (env) {
-    return `${head}\n${comp} min ${formatValue(valueAt(st, env.min, p))}, max ${formatValue(valueAt(st, env.max, p))}`;
+    const values = env.cases.map((c) => valueAt(st, c, p));
+    const name = (v: number) => env!.labels[values.indexOf(v)] ?? '';
+    const [lo, hi] = [valueAt(st, env.min, p), valueAt(st, env.max, p)];
+    const by = (v: number) => (name(v) ? ` (${name(v)})` : '');
+    return `${head}\n${comp} min ${show(env.min)}${by(lo)}\n${comp} max ${show(env.max)}${by(hi)}`;
   }
-  return `${head}\n${comp} = ${formatValue(valueAt(st, current, p))}`;
+  return `${head}\n${comp} = ${show(current)}`;
 }
 
 async function showEvolution(): Promise<void> {
@@ -451,21 +559,22 @@ async function showEvolution(): Promise<void> {
     return;
   }
   ui.evo.hidden = false;
-  const series = await fetchSteps(
-    f.name,
-    f.steps.map((s) => s.key)
+  const series = await fetchCases(
+    f.steps.map((s) => stepCase(f, s)),
+    ui.subLabel.hidden ? '' : ui.sub.value
   );
   const st = state();
   if (!st || p !== picked) {
     return;
   }
-  const xs = f.steps.map((s) => (f.steps.some((x) => x.time !== 0) ? s.time : s.order));
-  const ys = series.map((v) => valueAt(st, v, p));
+  const unit = shownUnit(st.comp);
+  const xs = f.steps.map((s) => (timed(f) ? s.time : s.order));
+  const ys = series.map((v) => valueAt(st, v, p) * unit.factor);
   const [ctx, w, h] = sizeCanvas(ui.series);
-  const title = `${pickText(p).split('\n')[0]}: ${f.components[st.comp]} over the steps (${
-    f.steps.some((x) => x.time !== 0) ? 'time / position / frequency' : 'order'
+  const title = `${pickText(p).split('\n')[0]}: ${withUnit(f.components[st.comp], unit)} over the steps (${
+    timed(f) ? 'time / position / frequency' : 'order'
   })`;
-  drawSeries(ctx, w, h, xs, ys, Number(ui.step.value), title, theme());
+  drawSeries(ctx, w, h, xs, ys, selectedCombination() ? -1 : Number(ui.step.value), title, theme());
   render();
 }
 
@@ -484,9 +593,14 @@ window.addEventListener('mouseup', (e) => {
     e.target === ui.canvas
   ) {
     const r = ui.canvas.getBoundingClientRect();
-    picked = pick(hits, e.clientX - r.left, e.clientY - r.top, current?.support === 'NODE');
-    void showEvolution();
-    render();
+    const at = (nodes: boolean) => pick(hits!, e.clientX - r.left, e.clientY - r.top, nodes);
+    if (profilePanel.picking) {
+      profilePanel.pick(at(profilePanel.picking === 'nodes'));
+    } else {
+      picked = at(current?.support === 'NODE');
+      void showEvolution();
+      render();
+    }
   }
   drag = undefined;
   ui.canvas.style.cursor = 'grab';
@@ -502,9 +616,10 @@ ui.canvas.addEventListener('mousemove', (e) => {
       cam.yaw -= dx * 0.008;
       cam.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, cam.pitch + dy * 0.008));
     } else {
-      const s = st0();
+      const s = cam && basis(cam);
       if (s) {
         const k = 1 / cam.zoom;
+        framed = false;
         cam.target = [0, 1, 2].map(
           (i) => cam!.target[i] - dx * k * s.right[i] + dy * k * s.up[i]
         ) as Vec3;
@@ -516,7 +631,10 @@ ui.canvas.addEventListener('mousemove', (e) => {
   if (!hits) {
     return;
   }
-  hovered = pick(hits, e.clientX - r.left, e.clientY - r.top, current?.support === 'NODE');
+  const nodes = profilePanel.picking
+    ? profilePanel.picking === 'nodes'
+    : current?.support === 'NODE';
+  hovered = pick(hits, e.clientX - r.left, e.clientY - r.top, nodes);
   if (hovered) {
     ui.tip.hidden = false;
     ui.tip.textContent = pickText(hovered);
@@ -542,7 +660,7 @@ ui.canvas.addEventListener(
       return;
     }
     const r = ui.canvas.getBoundingClientRect();
-    const s = st0()!;
+    const s = basis(cam);
     const f = Math.exp(-e.deltaY * 0.0015);
     // keep the model point under the mouse in place
     const ox = (e.clientX - r.left - r.width / 2) / cam.zoom;
@@ -552,41 +670,42 @@ ui.canvas.addEventListener(
       (i) => cam!.target[i] + shift * (ox * s.right[i] + oy * s.up[i])
     ) as Vec3;
     cam.zoom *= f;
+    framed = false;
     render();
   },
   { passive: false }
 );
-
-function st0() {
-  if (!cam) {
-    return undefined;
-  }
-  const cy = Math.cos(cam.yaw);
-  const sy = Math.sin(cam.yaw);
-  const cp = Math.cos(cam.pitch);
-  const sp = Math.sin(cam.pitch);
-  return { right: [cy, sy, 0] as Vec3, up: [-sp * sy, sp * cy, cp] as Vec3 };
-}
 
 // ---------------------------------------------------------------- controls
 
 ui.result.addEventListener('change', fillFields);
 ui.field.addEventListener('change', fillField);
 ui.comp.addEventListener('change', () => {
+  profilePanel.render();
   render();
   if (picked) {
     void showEvolution();
   }
 });
 ui.step.addEventListener('change', () => {
-  ui.stepRange.value = ui.step.value;
+  if (!selectedCombination()) {
+    ui.stepRange.value = ui.step.value;
+  }
   void loadStep();
 });
 ui.stepRange.addEventListener('input', () => {
   ui.step.value = ui.stepRange.value;
   void loadStep();
 });
+ui.sub.addEventListener('change', () => void loadStep(true));
 ui.envelope.addEventListener('change', () => void loadStep());
+ui.units.addEventListener('change', () => {
+  profilePanel.render();
+  if (picked) {
+    void showEvolution();
+  }
+  render();
+});
 ui.deformed.addEventListener('change', () => void loadStep(true));
 ui.animate.addEventListener('change', () => {
   animating = ui.animate.checked;
@@ -610,20 +729,218 @@ ui.closeEvo.addEventListener('click', () => {
   ui.evo.hidden = true;
   render();
 });
-new ResizeObserver(() => render()).observe(ui.canvas);
+new ResizeObserver(() => {
+  if (cam && framed && ui.canvas.clientWidth > 0) {
+    fit(); // a panel was opened or closed: keep the whole structure in sight
+  } else {
+    render();
+  }
+}).observe(ui.canvas);
+
+// ---------------------------------------------------------------- combinations and profile
+
+const combos = new CombinationsPanel({
+  fields: () => catalog?.fields ?? [],
+  current: () => {
+    const f = selectedField();
+    return f && { result: f.result, order: shownStep(f).order };
+  },
+  changed: () => {
+    storeCombinations(combos.list);
+    const f = selectedField();
+    if (f) {
+      fillSteps(f, true);
+      if (!ui.step.value) {
+        ui.step.value = ui.stepRange.value;
+      }
+      void loadStep();
+    }
+  },
+});
+
+const profilePanel = new ProfilePanel({
+  shown,
+  theme: plotTheme,
+  redraw: () => {
+    hovered = undefined;
+    render();
+  },
+  hover: (at) => {
+    hovered = at;
+    render();
+  },
+  exportScale: () => Number(ui.exportScale.value),
+  save,
+  copy,
+});
+
+function plotTheme(): PlotTheme {
+  const t = theme();
+  const font = getComputedStyle(document.body).getPropertyValue('--vscode-font-family').trim();
+  return {
+    bg: t.bg,
+    fg: t.fg,
+    muted: t.muted,
+    grid: 'rgba(128,128,128,0.25)',
+    line: t.accent,
+    positive: t.positive,
+    negative: t.negative,
+    fontFamily: font || 'sans-serif',
+  };
+}
+
+function shown(): Shown | undefined {
+  const f = selectedField();
+  if (!scene || !catalog || !f) {
+    return undefined;
+  }
+  const comp = Number(ui.comp.value) || 0;
+  const cases = env ? env.cases : current ? [current] : [];
+  return {
+    scene,
+    mesh: catalog.mesh,
+    comp,
+    component: f.components[comp],
+    unit: shownUnit(comp),
+    lengthUnit: lengthUnit(ui.units.value as UnitSystem),
+    // the field was changed and its values are not read yet
+    cases: cases.every((c) => c.components.join() === f.components.join()) ? cases : [],
+    labels: env ? env.labels : [shownLabel],
+    labelsFr: env ? env.labelsFr : [inFrench(shownLabel)],
+    title: `${f.result} ${f.quantity}, ${f.components[comp]}`,
+    fileName: exportName(f, comp),
+    overSubPoints: !ui.subLabel.hidden && ['max', 'min'].includes(ui.sub.value),
+  };
+}
+
+const toggles: [HTMLButtonElement, HTMLElement][] = [
+  [ui.showCombos, ui.combos],
+  [ui.showExport, ui.export],
+];
+for (const [button, panel] of toggles) {
+  button.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    button.classList.toggle('on', !panel.hidden);
+  });
+}
+$('showProfile').addEventListener('click', () => profilePanel.show(!profilePanel.open));
+
+// ---------------------------------------------------------------- exports
+
+const PAPER_THEME: Theme = {
+  bg: '#ffffff',
+  fg: '#1f2328',
+  muted: '#59636e',
+  accent: '#1f4e8c',
+  positive: '#3a7fd5',
+  negative: '#d5503a',
+  font: '12px "Segoe UI", Helvetica, Arial, sans-serif',
+};
+
+function exportName(f: FieldInfo, comp: number): string {
+  const file = catalog!.file
+    .split(/[\\/]/)
+    .pop()!
+    .replace(/\.[^.]*$/, '');
+  return [file, f.result, f.quantity, f.components[comp], env ? 'envelope' : shownLabel]
+    .join('_')
+    .replace(/[^\w.+-]+/g, '_');
+}
+
+/** The view as a PNG data URI, `scale` pixels per screen pixel, its description below. */
+function viewPng(scale: number, paper: boolean, caption: string): string | undefined {
+  const st = state();
+  if (!st) {
+    return undefined;
+  }
+  const r = ui.canvas.getBoundingClientRect();
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(r.width * scale);
+  canvas.height = Math.round(r.height * scale);
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(scale, scale);
+  const t = paper ? PAPER_THEME : theme();
+  draw(ctx, r.width, r.height, { ...st, highlight: undefined }, t);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = t.fg;
+  ctx.fillText(caption, 8, r.height - 12);
+  return canvas.toDataURL('image/png');
+}
+
+$('exportPng').addEventListener('click', () => {
+  const f = selectedField();
+  const png = viewPng(
+    Number(ui.exportScale.value),
+    ui.exportPaper.checked,
+    ui.status.textContent ?? ''
+  );
+  if (f && png) {
+    save(`${exportName(f, Number(ui.comp.value))}.png`, { base64: png.split(',')[1] });
+  }
+});
+
+$('exportReport').addEventListener('click', () => {
+  const f = selectedField();
+  const now = shown();
+  if (!f || !now?.cases.length || !scene || !catalog) {
+    return;
+  }
+  const rows = f.components.flatMap((component, k): ReportRow[] => {
+    const e = extremes(scene!, catalog!.mesh, now.cases, k);
+    return e ? [{ component, unit: shownUnit(k), ...e }] : [];
+  });
+  const single = selectedCombination();
+  const over = env ? ui.envelope.value === 'combinations' : Boolean(single);
+  const plot = profilePanel.paperSvg('fr');
+  const choice = ui.subLabel.hidden
+    ? undefined
+    : subPointChoices(f).find(([v]) => v === ui.sub.value)?.[2];
+  const html = reportHtml({
+    file: catalog.file,
+    mesh: catalog.mesh.name,
+    date: new Date(),
+    result: f.result,
+    quantity: f.quantity,
+    support: f.support,
+    component: withUnit(now.component, now.unit),
+    cases: now.labelsFr,
+    envelope: Boolean(env),
+    subPoint: choice,
+    units:
+      ui.units.value === 'none'
+        ? "celles de l'étude (le fichier MED ne les précise pas)"
+        : `étude en ${{ 'N-m': 'N, m', kN: 'N, m', 'MN-m': 'MN, m', 'N-mm': 'N, mm' }[ui.units.value]}, déclarées par l'utilisateur`,
+    amplification: deform ? Number(ui.ampl.value) : undefined,
+    view: viewPng(Number(ui.exportScale.value), true, '')!,
+    profile: plot && {
+      svg: plot.svg,
+      caption: `Diagramme déplié de ${now.component} le long de ${profilePanel.chain!.links.length} barres.`,
+    },
+    rows,
+    lengthUnit: now.lengthUnit,
+    cellGroups: scene.cellGroups,
+    combinations: over ? (env ? combos.list : [single!]) : [],
+  });
+  save(`${exportName(f, now.comp)}.html`, { text: html });
+});
 
 // ---------------------------------------------------------------- start
 
-async function init(c: CatalogPayload): Promise<void> {
+async function init(c: CatalogPayload, stored: unknown): Promise<void> {
   catalog = c;
-  cache.clear();
+  clearCache();
+  picked = hovered = undefined;
   const axesField = c.fields.find((f) => f.name === 'RepLocal_Y');
   let localY = new Map<number, Vec3>();
   if (axesField) {
-    const [y] = await fetchSteps(axesField.name, [axesField.steps[0].key]);
+    const [y] = await fetchCases([stepCase(axesField, axesField.steps[0])], '');
     localY = localYOf(y, c.mesh);
   }
   scene = buildScene(c.mesh, localY);
+  current = deform = env = undefined;
+  combos.list = parseCombinations(stored);
+  combos.render();
+  profilePanel.reset(scene);
   const results = [...new Set(c.fields.map((f) => f.result))].filter((r) => r !== 'RepLocal');
   options(
     ui.result,
@@ -639,4 +956,7 @@ async function init(c: CatalogPayload): Promise<void> {
   }
 }
 
-vscode.postMessage({ type: 'ready' });
+connect({
+  catalog: (c, stored) => void init(c, stored),
+  error: (message) => setStatus(message, true),
+});

@@ -24,7 +24,8 @@ subroutine mecgme(stop, &
                   dispPrevZ, dispCumuInstZ, &
                   matrElemZ, &
                   varcCurrZ_, nharm_, &
-                  ligrelCalcZ_, jvBase_)
+                  ligrelCalcZ_, jvBase_, &
+                  viteCurrZ_, acceCurrZ_, dynaCoef_)
 !
     use loadMecaCompute_module
     use loadMecaCompute_type
@@ -60,6 +61,8 @@ subroutine mecgme(stop, &
     integer(kind=8), optional, intent(in) :: nharm_
     character(len=*), optional, intent(in) :: ligrelCalcZ_
     character(len=1), optional, intent(in) :: jvBase_
+    character(len=*), optional, intent(in) :: viteCurrZ_, acceCurrZ_
+    real(kind=8), optional, intent(in) :: dynaCoef_(2)
 !
 ! --------------------------------------------------------------------------------------------------
 !
@@ -85,6 +88,10 @@ subroutine mecgme(stop, &
 ! In  nharm             : Fourier mode
 ! In  ligrelCalc        : LIGREL to compute loads
 ! In  jvBase            : JEVEUX base to create objects
+! In  viteCurr          : speed at current time
+! In  acceCurr          : acceleration at current time
+! In  dynaCoef          : derivatives of the speed and of the acceleration with respect to the
+!                         displacement in the time scheme, given to the elements as PCOEFDY
 !
 ! --------------------------------------------------------------------------------------------------
 !
@@ -112,7 +119,8 @@ subroutine mecgme(stop, &
     character(len=24) :: varcCurr
     character(len=24) :: dispPrev, dispCumuInst, strxPrev, viteCurr, acceCurr
     character(len=24) :: compor
-    character(len=24), parameter :: chcoef = "&&MECGME.COEF"
+    character(len=24), parameter :: chcoef = "&&MECGME.COEF", chcody = "&&MECGME.COEFDY"
+    character(len=8), parameter :: nomcdy(2) = (/"X1", "X2"/)
 !
 ! --------------------------------------------------------------------------------------------------
 !
@@ -145,10 +153,16 @@ subroutine mecgme(stop, &
     dispCumuInst = dispCumuInstZ
     compor = comporZ
 
-! - Input fields (useless)
+! - Input fields (dynamics)
     strxPrev = " "
     viteCurr = " "
+    if (present(viteCurrZ_)) then
+        viteCurr = viteCurrZ_
+    end if
     acceCurr = " "
+    if (present(acceCurrZ_)) then
+        acceCurr = acceCurrZ_
+    end if
 
 ! - Get loads
     call load_list_info(noLoadInList, nbLoad, listLoadName, listLoadInfo, &
@@ -181,6 +195,14 @@ subroutine mecgme(stop, &
     call prepGeneralFields(modelZ, caraElemZ, materFieldZ, matecoZ, &
                            nharm, varcCurr, dispPrev, dispCumuInst, &
                            nbFieldIn, lpain, lchin)
+    if (present(dynaCoef_)) then
+        call mecact('V', chcody, 'LIGREL', modelZ(1:8)//'.MODELE', 'NEUT_R', &
+                    ncmp=2, lnomcmp=nomcdy, vr=dynaCoef_)
+        nbFieldIn = nbFieldIn+1
+        lpain(nbFieldIn) = 'PCOEFDY'
+        lchin(nbFieldIn) = chcody
+    end if
+
 ! - Computation
     if (l_first_matr) then
         do iLoad = 1, nbLoad

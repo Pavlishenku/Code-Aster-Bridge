@@ -5,7 +5,8 @@
 #
 # - "build": compilers and development files, used by build.bat; Visual Studio
 #   Build Tools 2022 (C++ workload, Windows SDK) must be installed on the
-#   machine, the vs2022_win-64 activation finds them with vswhere.
+#   machine, the vs2022_win-64 activation finds them with vswhere; without
+#   administrator rights, msvc_portable.bat gives it a portable copy.
 # - "runtime": what an installed AsterBridge needs to run, solved together with
 #   "build" (same versions), copied into the archive and the MSI by package.py.
 [workspace]
@@ -29,8 +30,9 @@ libmed = { version = ">=4.2,<4.3", build = "*nompi*" }
 medcoupling = { version = ">=9.16,<9.17", build = "*nompi*" }
 metis = ">=5.1.0,<6"
 scotch = "*"
-mfront = ">=5.1.0,<6"
-mgis = ">=3.1.0,<4"
+# the headers of MGIS 3.2 ("MGIS_EXPORT [[nodiscard]]") do not compile with clang-cl
+mfront = ">=5.1.0,<5.2"
+mgis = ">=3.1.0,<3.2"
 libxml2 = "*"
 zlib = ">=1.3.1,<2"
 # optional Python modules of code_aster
@@ -38,8 +40,7 @@ matplotlib = "*"
 
 [feature.build.dependencies]
 ipython = ">=9.0.2,<10"
-# compilers; the activation of Visual Studio Build Tools 2022, the version of the
-# GitHub Windows runners (windows-2025)
+# compilers; the activation of Visual Studio Build Tools 2022
 vs2022_win-64 = "*"
 ifx_win-64 = "*"
 clang = "*"

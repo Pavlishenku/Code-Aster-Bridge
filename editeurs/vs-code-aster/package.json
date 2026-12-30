@@ -558,6 +558,8 @@
     "pretest:integration": "npm run build:webview && node esbuild.js && tsc -p tests/integration/tsconfig.json",
     "test:integration": "node ./out-test/integration/runTests.js",
     "test:integration:headless": "xvfb-run -a --server-args=\"-screen 0 1280x1024x24\" npm run test:integration",
+    "test:results:vscode": "npm run build:webview && node esbuild.js && node tests/e2e/results.cjs",
+    "test:results:vscode:headless": "xvfb-run -a --server-args=\"-screen 0 1600x1000x24\" npm run test:results:vscode",
     "test:py": "python3 -m pytest python/tests -q",
     "prepare": "husky"
   },

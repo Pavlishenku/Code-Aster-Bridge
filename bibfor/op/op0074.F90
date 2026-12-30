@@ -17,7 +17,7 @@
 ! --------------------------------------------------------------------
 
 subroutine op0074()
-    use kelvin_module, only: kel_fit
+    use kelvin_module, only: kel_fit, kel_fit_units
     implicit none
 ! ----------------------------------------------------------------------
 !
@@ -28,12 +28,16 @@ subroutine op0074()
 !     kelvin_module: C = A(t0) sum a_mu (1 - exp(-(t - t0)/tau_mu)).
 !     Table: one row per unit (NUME_ORDRE, TAU, J_KELVIN = a_mu) and one row
 !     per loading age (AGE_CHARG, COEF_VIEIL = A(t0), ERREUR_MAX).
+!     With AMPLITUDE='CHAINON', C = sum J_mu(t0) (1 - exp(-(t - t0)/tau_mu)):
+!     one row per loading age and unit (NUME_ORDRE, TAU, AGE_CHARG, J_KELVIN)
+!     and one row per loading age (AGE_CHARG, ERREUR_MAX).
 !
 ! ----------------------------------------------------------------------
 #include "asterf_types.h"
 #include "asterc/getres.h"
 #include "asterfort/getvid.h"
 #include "asterfort/getvr8.h"
+#include "asterfort/getvtx.h"
 #include "asterfort/infmaj.h"
 #include "asterfort/jedetr.h"
 #include "asterfort/jeveuo.h"
@@ -48,11 +52,12 @@ subroutine op0074()
     character(len=16) :: concep, nomcmd
     character(len=24) :: tmp, nompar(6), nomr(3)
     character(len=8) :: typpar(6)
+    character(len=16) :: ampl
     character(len=4) :: kty
     integer(kind=8) :: nbret, n, nchk, i, j, k, npt, nt0, ntau, nit, i1, i2, ivbid(1)
-    real(kind=8) :: xmin, xmax, prec, vr(3)
+    real(kind=8) :: xmin, xmax, prec, smooth, vr(3)
     real(kind=8), allocatable :: t0v(:), tv(:), phi(:), eref(:), xi(:), c(:), tau(:)
-    real(kind=8), allocatable :: t0s(:), a(:), amp(:), err(:)
+    real(kind=8), allocatable :: t0s(:), a(:), amp(:), err(:), aj(:, :)
     integer(kind=8), allocatable :: it0(:)
     real(kind=8), pointer :: rv(:) => null()
     complex(kind=8) :: cbid(1)
@@ -64,6 +69,9 @@ subroutine op0074()
     kbid(1) = ' '
     call getvid(' ', 'TABLE', scal=tabl, nbret=nbret)
     call getvr8(' ', 'PRECISION', scal=prec, nbret=nbret)
+    call getvtx(' ', 'AMPLITUDE', scal=ampl, nbret=nbret)
+    smooth = 0.d0
+    if (ampl .eq. 'CHAINON') call getvr8(' ', 'LISSAGE', scal=smooth, nbret=nbret)
 !
 ! - Columns of the table
 !
@@ -135,31 +143,60 @@ subroutine op0074()
     end if
     if (npt .lt. ntau) call utmess('F', 'KELVIN_3', ni=2, vali=[npt, ntau])
 !
-    allocate (a(ntau), amp(nt0), err(nt0))
-    call kel_fit(npt, it0(1:npt), xi(1:npt), c(1:npt), nt0, ntau, tau, a, amp, err, nit)
+    allocate (a(ntau), amp(nt0), err(nt0), aj(ntau, nt0))
+    if (ampl .eq. 'CHAINON') then
+        do j = 1, nt0
+            k = count(it0(1:npt) .eq. j)
+            if (k .lt. ntau) call utmess('F', 'KELVIN_5', ni=2, vali=[k, ntau], sr=t0s(j))
+        end do
+        call kel_fit_units(npt, it0(1:npt), xi(1:npt), c(1:npt), nt0, ntau, tau, smooth, aj, &
+                           err)
+    else
+        call kel_fit(npt, it0(1:npt), xi(1:npt), c(1:npt), nt0, ntau, tau, a, amp, err, nit)
+    end if
     if (maxval(err) .gt. prec) call utmess('A', 'KELVIN_4', nr=2, valr=[maxval(err), prec])
 !
 ! - Table
 !
     call tbcrsd(resu, 'G')
     call titre()
-    nompar = [character(len=24) :: 'NUME_ORDRE', 'TAU', 'J_KELVIN', 'AGE_CHARG', 'COEF_VIEIL', &
-              'ERREUR_MAX']
-    typpar = [character(len=8) :: 'I', 'R', 'R', 'R', 'R', 'R']
-    call tbajpa(resu, 6_8, nompar, typpar)
-    do i = 1, ntau
-        nomr = nompar(1:3)
-        vr(1) = tau(i)
-        vr(2) = a(i)
-        ivbid(1) = i
-        call tbajli(resu, 3_8, nomr, ivbid, vr(1:2), cbid, kbid, 0_8)
-    end do
-    ivbid(1) = 0
-    do j = 1, nt0
-        nomr = nompar(4:6)
-        vr = [t0s(j), amp(j), err(j)]
-        call tbajli(resu, 3_8, nomr, ivbid, vr, cbid, kbid, 0_8)
-    end do
-    deallocate (t0v, tv, phi, eref, xi, c, it0, t0s, tau, a, amp, err)
+    if (ampl .eq. 'CHAINON') then
+        nompar(1:5) = [character(len=24) :: 'NUME_ORDRE', 'TAU', 'AGE_CHARG', 'J_KELVIN', &
+                       'ERREUR_MAX']
+        typpar(1:5) = [character(len=8) :: 'I', 'R', 'R', 'R', 'R']
+        call tbajpa(resu, 5_8, nompar, typpar)
+        do j = 1, nt0
+            do i = 1, ntau
+                ivbid(1) = i
+                vr = [tau(i), t0s(j), aj(i, j)]
+                call tbajli(resu, 4_8, nompar, ivbid, vr, cbid, kbid, 0_8)
+            end do
+        end do
+        ivbid(1) = 0
+        do j = 1, nt0
+            nomr(1:2) = [nompar(3), nompar(5)]
+            vr(1:2) = [t0s(j), err(j)]
+            call tbajli(resu, 2_8, nomr, ivbid, vr, cbid, kbid, 0_8)
+        end do
+    else
+        nompar = [character(len=24) :: 'NUME_ORDRE', 'TAU', 'J_KELVIN', 'AGE_CHARG', 'COEF_VIEIL', &
+                  'ERREUR_MAX']
+        typpar = [character(len=8) :: 'I', 'R', 'R', 'R', 'R', 'R']
+        call tbajpa(resu, 6_8, nompar, typpar)
+        do i = 1, ntau
+            nomr = nompar(1:3)
+            vr(1) = tau(i)
+            vr(2) = a(i)
+            ivbid(1) = i
+            call tbajli(resu, 3_8, nomr, ivbid, vr(1:2), cbid, kbid, 0_8)
+        end do
+        ivbid(1) = 0
+        do j = 1, nt0
+            nomr = nompar(4:6)
+            vr = [t0s(j), amp(j), err(j)]
+            call tbajli(resu, 3_8, nomr, ivbid, vr, cbid, kbid, 0_8)
+        end do
+    end if
+    deallocate (t0v, tv, phi, eref, xi, c, it0, t0s, tau, a, amp, err, aj)
 !
 end subroutine

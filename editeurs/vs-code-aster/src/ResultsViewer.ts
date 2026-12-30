@@ -25,7 +25,7 @@ interface ViewerMessage {
 }
 
 export class ResultsViewer {
-  public static readonly viewType = 'vs-code-aster.resultsViewer';
+  public static readonly viewType = 'code-aster-bridge.resultsViewer';
   private static open = new Map<string, ResultsViewer>();
 
   /** Opens (or reveals) the viewer of a MED file. */

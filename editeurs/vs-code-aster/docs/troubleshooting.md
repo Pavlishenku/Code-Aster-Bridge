@@ -16,7 +16,7 @@ Run **Restart the LSP server for code_aster** from the Command Palette (or **Res
 
 ## No Python, or a Python that is too old
 
-The language features need a Python 3.10 or later (any later version works, 3.14 included); nothing has to be installed into it. The **Python** row of the [sidebar](./sidebar.md#setup) shows the interpreter in use. If none is found, install Python from python.org (on Windows, keep the `py` launcher option) or set `vs-code-aster.pythonExecutablePath`. See [Installation](./installation.md#2-python).
+The language features need a Python 3.10 or later (any later version works, 3.14 included); nothing has to be installed into it. The **Python** row of the [sidebar](./sidebar.md#setup) shows the interpreter in use. If none is found, install Python from python.org (on Windows, keep the `py` launcher option) or set `code-aster-bridge.pythonExecutablePath`. See [Installation](./installation.md#2-python).
 
 ## Formatting does nothing
 
@@ -24,7 +24,7 @@ The language features need a Python 3.10 or later (any later version works, 3.14
 
 ## Completions do not match my code_aster version
 
-Run **Show code_aster catalog info** to see the catalog in use and why it was chosen. With cave, select the version from the status bar chip. With a native install, set `vs-code-aster.asterCatalogPath` or run **Locate code_aster install (native, without cave)**. **Clear cache & restart LSP** in the catalog info dialog removes the extracted catalogs. See [code_aster versions](./versions.md).
+Run **Show code_aster catalog info** to see the catalog in use and why it was chosen. With cave, select the version from the status bar chip. With a native install, set `code-aster-bridge.asterCatalogPath` or run **Locate code_aster install (native, without cave)**. **Clear cache & restart LSP** in the catalog info dialog removes the extracted catalogs. See [code_aster versions](./versions.md).
 
 ## A file is not recognised as a command file
 
@@ -46,4 +46,4 @@ With WSL, SSH or containers, the extension runs on the remote side: Python, Dock
 
 ## Still stuck?
 
-Open an issue on [GitHub](https://github.com/simvia-tech/vs-code-aster/issues) with the version of the extension, your system, and the content of the code_aster output channels.
+Open an issue on [GitHub](https://github.com/Pavlishenku/Code-Aster-Bridge/issues) with the version of the extension, your system, and the content of the code_aster output channels.

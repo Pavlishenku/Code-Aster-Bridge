@@ -12,7 +12,7 @@ des barres, étiquettes de valeurs, courbe d'un point au fil des pas).
   puis **Open results viewer** ;
 - ou, depuis la visionneuse de maillage d'un fichier MED ouvert, le bouton de
   la barre de titre ;
-- ou la palette de commandes : `VS Code Aster: Open results viewer`.
+- ou la palette de commandes : `Code Aster Bridge: Open results viewer`.
 
 Le fichier est lu par h5wasm dans un thread de l'extension : rien à installer,
 même comportement sous Windows et Linux.

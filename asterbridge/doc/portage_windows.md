@@ -41,9 +41,7 @@ MinGW (gfortran, libstdc++) n'est pas liable à une bibliothèque MSVC.
 - **Une seule machine : OpenMP suffit.** AsterBridge s'utilise sur une
   machine à la fois. La construction Windows calcule déjà sur plusieurs cœurs
   (OpenMP, MKL et MUMPS multi-fils) ; MPI, qui sert surtout à répartir un
-  calcul entre plusieurs machines, n'est pas visé. La parallélisation des
-  calculs indépendants de nos macro-commandes est un sujet de discussion
-  future.
+  calcul entre plusieurs machines, n'est pas visé.
 - **Sans PETSc.** Nos commandes n'utilisent que
   MUMPS et les solveurs internes : elles sont concernées par la limite de
   taille de `mumps-seq` sans renumérotation METIS/SCOTCH (manque de mémoire
@@ -62,7 +60,7 @@ Les fichiers du portage sont sous `asterbridge/windows/` :
 | `patches/` | dans l'ordre d'application, les quatre correctifs de la recette : `make_shared_use_env_FC_fallback`, `numpy_py313_compat` (numpy 2), `windows_msvc_ifx` recalé sur notre arbre, `windows_catalo_no_sh` ; puis les nôtres : `msvc_portable_detection` (`waf` accepte une copie portable de MSVC, inconnue du registre et de `vswhere`) et `run_aster_spaces` (chemins avec espaces) |
 | `build.bat` | construction et installation dans l'environnement, d'après `recipe/build.bat` ; modes `tests` et `package` |
 | `config/` | lancement des cas-tests (`run_win_testcases.py`, avec une option `ASTER_TESTS_REGEX` ajoutée), listes d'exclusion de conda-forge, `update_version.py`, assemblage de la distribution (`package.py`) |
-| `msvc_portable.bat` | copie portable de MSVC à la place de Visual Studio, sans droits d'administrateur ([guide](construction_windows_sans_admin.md)) |
+| `msvc_portable.bat` | copie portable de MSVC à la place de Visual Studio ([guide](construction_windows.md)) |
 | `LICENSE-conda-forge.txt` | licence BSD-3 des scripts et correctifs repris de la recette (révision `01c13461` du 29/11/2026) |
 
 **Recalage du correctif.** Sur les 4 fichiers en dérive, deux ne demandaient
@@ -85,8 +83,8 @@ conda-forge.
 
 Prérequis : Windows 10 ou 11 64 bits, Git, pixi, Visual Studio Build Tools
 (charge de travail « Développement Desktop en C++ », kit Windows) pour
-l'éditeur de liens MSVC, que l'environnement trouve par `vswhere`. Sans droits
-d'administrateur : [`construction_windows_sans_admin.md`](construction_windows_sans_admin.md).
+l'éditeur de liens MSVC, que l'environnement trouve par `vswhere`. Avec des
+outils portables : [`construction_windows.md`](construction_windows.md).
 
 ```bat
 cd AsterBridge
@@ -102,7 +100,7 @@ parallélisme). Un calcul se lance ensuite par
 
 ## Distribution
 
-`package` produit deux livrables équivalents, sans droits d'administrateur :
+`package` produit deux livrables équivalents :
 
 - **archive** `AsterBridge-<version>-win64.zip`, à décompresser n'importe où ;
 - **MSI** `AsterBridge-<version>-win64.msi` installé pour l'utilisateur seul
@@ -119,43 +117,6 @@ installation. À la racine, `run_aster.bat` et `run_ctest.bat` fixent
 `CONDA_PREFIX` sur le dossier de la distribution et complètent le `PATH`, comme
 `conda activate`, d'où code_aster déduit ses chemins. `package.py` signale les
 fichiers installés qui contiennent encore le chemin de construction.
-
-## Vérifié sous Wine
-
-Construction complète le 30 décembre 2026 sous Linux avec Wine 12.0-rc3, les
-outils Windows eux-mêmes (ifx 2026.3, clang-cl 21.1, éditeur de liens MSVC
-14.44, kit Windows 10.0.26100) et le `build.bat` du dépôt, l'arbre des sources
-corrigées étant préparé à part :
-
-- **Construction** : configuration, compilation (10 161 tâches), édition de
-  liens des DLL, catalogues et installation réussies, en une heure environ
-  sur 4 cœurs.
-- **Cas-tests AsterBridge** : les 93 cas des modules ajoutés (non publiés) sont
-  justes, avec les mêmes alarmes que sous Linux.
-  La liste `submit` de code_aster est en cours.
-- **Archive** : 26 942 fichiers, textes de licence compris, 606 Mo ; décompressée dans un dossier dont le
-  nom contient un espace, elle calcule sans l'environnement de construction
-  (matériaux, lois MFront fournies, études à plusieurs fichiers de commandes).
-- **Voie sans administrateur** : `portable-msvc.py`, `msvc_portable.bat` et
-  l'activation de `vs2022_win-64` donnent une chaîne qui compile et lie.
-
-Défauts révélés et corrigés : détection par `waf` d'une copie portable de MSVC,
-MGIS 3.2 incompatible avec clang-cl, commande Python de `build.bat`, dossier des
-données figé dans l'archive, chemins avec espaces dans `run_aster`.
-
-Limite de l'archive : une loi MFront écrite par l'utilisateur
-(`CREA_LIB_MFRONT`) demande un compilateur C++, que l'archive ne contient pas.
-
-Wine reproduit l'interface de Windows sans être Windows : ces résultats ne
-dispensent pas d'un essai sur une machine réelle.
-
-## Reste à faire sur une machine Windows
-
-1. Construire par `build.bat` et passer `build.bat tests`.
-2. Construire et installer le MSI (WiX n'a pas été essayé sous Wine).
-3. Vérifier que l'extension VS Code pilote `run_aster.bat` de la distribution.
-   Sous Linux, « Locate code_aster install » règle bien ses chemins sur le
-   dossier de l'archive ; le lancement d'un calcul sous Windows n'a pas été essayé.
 
 ## Voies écartées
 

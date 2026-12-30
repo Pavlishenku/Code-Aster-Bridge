@@ -46,13 +46,13 @@ from ..Messages import UTMESS
 _counter = [0]
 
 
-def _new_group(mesh, node):
+def _new_group(mesh, nodes):
     while True:
         _counter[0] += 1
         name = "_TRAFIC_%06d" % _counter[0]
         if not mesh.hasGroupOfNodes(name):
             break
-    mesh.setGroupOfNodes(name, [node])
+    mesh.setGroupOfNodes(name, nodes)
     return name
 
 
@@ -93,7 +93,7 @@ def affe_char_trafic_ops(self, **args):
     tol = args["PRECISION"] * max(1.0, absc[-1])
     direc = args["DIRECTION"]
     norm = math.sqrt(sum(c * c for c in direc))
-    forces = []
+    total = {}
     for rank, x, force, y in rows:
         if y is None:
             if rank > len(nodes) or abs(absc[rank - 1] - x) > tol:
@@ -107,12 +107,19 @@ def affe_char_trafic_ops(self, **args):
             ):
                 UTMESS("F", "CHARTRAFIC_4", vali=rank, valr=(x, y))
         node = nodes[rank - 1]
-        forces.append(
-            _F(
-                GROUP_NO=_new_group(mesh, node),
-                FX=force * direc[0] / norm,
-                FY=force * direc[1] / norm,
-                FZ=force * direc[2] / norm,
-            )
+        total[node] = total.get(node, 0.0) + force
+    # one group per value of the force and not per node: adding a group rebuilds the
+    # collection of the mesh, whose cost grows with the number of groups
+    equal = {}
+    for node, force in total.items():
+        equal.setdefault("%.12e" % force, []).append(node)
+    forces = [
+        _F(
+            GROUP_NO=_new_group(mesh, group),
+            FX=total[group[0]] * direc[0] / norm,
+            FY=total[group[0]] * direc[1] / norm,
+            FZ=total[group[0]] * direc[2] / norm,
         )
+        for group in equal.values()
+    ]
     return AFFE_CHAR_MECA(MODELE=model, FORCE_NODALE=forces, INFO=args["INFO"])

@@ -153,7 +153,7 @@ export class LspServer {
   private async createClient(context: vscode.ExtensionContext): Promise<LanguageClient> {
     const serverModule = context.asAbsolutePath(path.join('python', 'lsp', 'server.py'));
 
-    const config = vscode.workspace.getConfiguration('vs-code-aster');
+    const config = vscode.workspace.getConfiguration('code-aster-bridge');
     const pythonExecutablePath = resolvePythonExecutable(context);
     const commFileExtensions = config.get<string[]>(
       'commFileExtensions',

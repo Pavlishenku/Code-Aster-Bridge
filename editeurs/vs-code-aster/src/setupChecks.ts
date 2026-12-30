@@ -27,9 +27,9 @@ export interface SetupInput {
   installedVersions: string[];
   currentVersion: string | null;
   bundledVersion: string | null;
-  /** `vs-code-aster.aliasForRun`, e.g. "cave run" or "run_aster". */
+  /** `code-aster-bridge.aliasForRun`, e.g. "cave run" or "run_aster". */
   runAlias: string;
-  /** Valid `vs-code-aster.asterCatalogPath` (has a `Cata/` subdir), else null. */
+  /** Valid `code-aster-bridge.asterCatalogPath` (has a `Cata/` subdir), else null. */
   userCatalogPath: string | null;
   userCatalogVersion: string | null;
 }

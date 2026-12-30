@@ -53,14 +53,16 @@ const SECTION_HEADERS = {
 const VALID_IO_FLAGS = new Set(['D', 'DC', 'R', 'RC']);
 
 const STATIC_HEADER_LINES = [
-  '# This file was generated using VS Code Aster - https://github.com/simvia-tech/vs-code-aster',
-  '# VS Code Aster is an open-source project maintained by Simvia - https://simvia.tech',
+  '# This file was generated using Code Aster Bridge - https://github.com/Pavlishenku/Code-Aster-Bridge',
 ] as const;
 
 // Our own auto-emitted meta comments. When re-saving a formatted file we drop
 // them during parsing and re-emit fresh copies, so they never stack.
 const AUTO_META_COMMENTS = new Set<string>([
   ...STATIC_HEADER_LINES,
+  // written by the original extension
+  '# This file was generated using VS Code Aster - https://github.com/simvia-tech/vs-code-aster',
+  '# VS Code Aster is an open-source project maintained by Simvia - https://simvia.tech',
   ...Object.values(SECTION_HEADERS),
 ]);
 

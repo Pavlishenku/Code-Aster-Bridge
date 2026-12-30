@@ -1,15 +1,15 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 
-const EXTENSION_ID = 'simvia.vs-code-aster';
+const EXTENSION_ID = 'anas-hafid.code-aster-bridge';
 
 const CONTRIBUTED_COMMANDS = [
-  'vs-code-aster.generateStudy',
-  'vs-code-aster.run-aster',
-  'vs-code-aster.exportDoc',
-  'vs-code-aster.meshViewer',
-  'vs-code-aster.restartLSPServer',
-  'vs-code-aster.showCatalogInfo',
+  'code-aster-bridge.generateStudy',
+  'code-aster-bridge.run-aster',
+  'code-aster-bridge.exportDoc',
+  'code-aster-bridge.meshViewer',
+  'code-aster-bridge.restartLSPServer',
+  'code-aster-bridge.showCatalogInfo',
 ];
 
 describe('extension activation', () => {

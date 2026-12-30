@@ -1,7 +1,7 @@
 @echo off
 :: Use a portable copy of MSVC and of the Windows SDK (portable-msvc.py) for the
-:: build of AsterBridge, on a machine without Visual Studio and without
-:: administrator rights (asterbridge\doc\construction_windows_sans_admin.md).
+:: build of AsterBridge, on a machine without Visual Studio
+:: (asterbridge\doc\construction_windows.md).
 ::
 :: Usage, from the repository root, in the console that will run pixi:
 ::   call asterbridge\windows\msvc_portable.bat C:\ab\msvc

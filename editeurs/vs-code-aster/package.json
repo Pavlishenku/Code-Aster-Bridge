@@ -1,15 +1,18 @@
 {
-  "name": "vs-code-aster",
-  "displayName": "VS Code Aster",
+  "name": "code-aster-bridge",
+  "displayName": "Code Aster Bridge",
   "version": "1.15.1",
-  "description": "VS Code extension for code_aster",
-  "publisher": "simvia",
+  "description": "code_aster in VS Code, for bridge engineering. Modified version of VS Code Aster by Simvia.",
+  "publisher": "anas-hafid",
   "license": "GPL-3.0",
   "author": {
-    "name": "Simvia SAS",
-    "url": "https://simvia.tech"
+    "name": "Anas Hafid"
   },
   "contributors": [
+    {
+      "name": "Simvia SAS",
+      "url": "https://simvia.tech"
+    },
     {
       "name": "Hadrien Riols",
       "email": "hadrien.riols@gmail.com"
@@ -24,7 +27,7 @@
       "url": "https://ulyssebouchet.fr"
     }
   ],
-  "repository": "https://github.com/simvia-tech/vs-code-aster",
+  "repository": "https://github.com/Pavlishenku/Code-Aster-Bridge",
   "engines": {
     "vscode": "^1.101.0"
   },
@@ -39,7 +42,7 @@
   "contributes": {
     "commands": [
       {
-        "command": "vs-code-aster.exportDoc",
+        "command": "code-aster-bridge.exportDoc",
         "title": "Edit export file",
         "icon": {
           "light": "./media/images/icone-edit.svg",
@@ -47,7 +50,7 @@
         }
       },
       {
-        "command": "vs-code-aster.run-aster",
+        "command": "code-aster-bridge.run-aster",
         "title": "Run with code_aster",
         "icon": {
           "light": "./media/images/icone-rocket.svg",
@@ -55,7 +58,7 @@
         }
       },
       {
-        "command": "vs-code-aster.meshViewer",
+        "command": "code-aster-bridge.meshViewer",
         "title": "Open visualizer",
         "icon": {
           "light": "./media/images/icone-eye.svg",
@@ -63,67 +66,67 @@
         }
       },
       {
-        "command": "vs-code-aster.resultsViewer",
+        "command": "code-aster-bridge.resultsViewer",
         "title": "Open results viewer",
-        "category": "VS Code Aster",
+        "category": "Code Aster Bridge",
         "icon": "$(graph-line)"
       },
       {
-        "command": "vs-code-aster.generateStudy",
+        "command": "code-aster-bridge.generateStudy",
         "title": "Generate study from scenario (beta)",
-        "category": "VS Code Aster",
+        "category": "Code Aster Bridge",
         "icon": "$(new-file)"
       },
       {
-        "command": "vs-code-aster.validateStudy",
+        "command": "code-aster-bridge.validateStudy",
         "title": "Validate Current Study",
-        "category": "VS Code Aster",
+        "category": "Code Aster Bridge",
         "icon": {
           "light": "./media/images/icone-validate.svg",
           "dark": "./media/images/icone-validate.svg"
         }
       },
       {
-        "command": "vs-code-aster.restartLSPServer",
+        "command": "code-aster-bridge.restartLSPServer",
         "title": "Restart the LSP server for code_aster",
         "icon": "$(sync~spin)"
       },
       {
-        "command": "vs-code-aster.showCatalogInfo",
+        "command": "code-aster-bridge.showCatalogInfo",
         "title": "Show code_aster catalog info"
       },
       {
-        "command": "vs-code-aster.selectCaveVersion",
+        "command": "code-aster-bridge.selectCaveVersion",
         "title": "Select code_aster version (cave)"
       },
       {
-        "command": "vs-code-aster.runSetup",
+        "command": "code-aster-bridge.runSetup",
         "title": "Run code_aster setup checks"
       },
       {
-        "command": "vs-code-aster.locateInstall",
+        "command": "code-aster-bridge.locateInstall",
         "title": "Locate code_aster install (native, without cave)"
       },
       {
-        "command": "vs-code-aster.sidebar.refresh",
+        "command": "code-aster-bridge.sidebar.refresh",
         "title": "Refresh code_aster panel",
         "icon": "$(refresh)"
       },
       {
-        "command": "vs-code-aster.commandBrowser.search",
+        "command": "code-aster-bridge.commandBrowser.search",
         "title": "Search code_aster commands",
         "icon": "$(search)"
       },
       {
-        "command": "vs-code-aster.commandBrowser.openDoc",
+        "command": "code-aster-bridge.commandBrowser.openDoc",
         "title": "Open code_aster command documentation"
       },
       {
-        "command": "vs-code-aster.commandBrowser.focus",
+        "command": "code-aster-bridge.commandBrowser.focus",
         "title": "Focus code_aster command browser"
       },
       {
-        "command": "vs-code-aster.addToMedExtensions",
+        "command": "code-aster-bridge.addToMedExtensions",
         "title": "Open as MED mesh",
         "icon": {
           "light": "./media/images/icone-med.svg",
@@ -202,16 +205,16 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "vs-code-aster",
+          "id": "code-aster-bridge",
           "title": "code_aster",
           "icon": "./media/images/activity-bar-icon.svg"
         }
       ]
     },
     "views": {
-      "vs-code-aster": [
+      "code-aster-bridge": [
         {
-          "id": "vs-code-aster.sidebar",
+          "id": "code-aster-bridge.sidebar",
           "name": "code_aster",
           "icon": "./media/images/activity-bar-icon.svg"
         }
@@ -219,7 +222,7 @@
     },
     "customEditors": [
       {
-        "viewType": "vs-code-aster.medViewer",
+        "viewType": "code-aster-bridge.medViewer",
         "displayName": "MED Mesh Viewer",
         "selector": [
           {
@@ -245,56 +248,56 @@
     "menus": {
       "view/title": [
         {
-          "command": "vs-code-aster.commandBrowser.search",
-          "when": "view == vs-code-aster.sidebar",
+          "command": "code-aster-bridge.commandBrowser.search",
+          "when": "view == code-aster-bridge.sidebar",
           "group": "navigation@1"
         },
         {
-          "command": "vs-code-aster.sidebar.refresh",
-          "when": "view == vs-code-aster.sidebar",
+          "command": "code-aster-bridge.sidebar.refresh",
+          "when": "view == code-aster-bridge.sidebar",
           "group": "navigation@2"
         }
       ],
       "editor/title": [
         {
-          "command": "vs-code-aster.exportDoc",
+          "command": "code-aster-bridge.exportDoc",
           "when": "resourceFilename =~ /\\.export$/",
           "group": "navigation"
         },
         {
-          "command": "vs-code-aster.run-aster",
+          "command": "code-aster-bridge.run-aster",
           "when": "resourceFilename =~ /\\.export$/",
           "group": "navigation"
         },
         {
-          "command": "vs-code-aster.meshViewer",
+          "command": "code-aster-bridge.meshViewer",
           "when": "resourceFilename =~ /\\.(comm|com[0-9])$/",
           "group": "navigation"
         },
         {
-          "command": "vs-code-aster.validateStudy",
+          "command": "code-aster-bridge.validateStudy",
           "when": "resourceFilename =~ /\\.(comm|com[0-9])$/ || resourceFilename =~ /\\.export$/",
           "group": "navigation"
         },
         {
-          "command": "vs-code-aster.addToMedExtensions",
-          "when": "vs-code-aster.canConvertActiveToMed",
+          "command": "code-aster-bridge.addToMedExtensions",
+          "when": "code-aster-bridge.canConvertActiveToMed",
           "group": "navigation"
         },
         {
-          "command": "vs-code-aster.resultsViewer",
-          "when": "activeCustomEditorId == vs-code-aster.medViewer",
+          "command": "code-aster-bridge.resultsViewer",
+          "when": "activeCustomEditorId == code-aster-bridge.medViewer",
           "group": "navigation"
         }
       ],
       "explorer/context": [
         {
-          "command": "vs-code-aster.addToMedExtensions",
+          "command": "code-aster-bridge.addToMedExtensions",
           "when": "!explorerResourceIsFolder && resourceLangId != med && resourceLangId != comm && resourceLangId != export",
           "group": "navigation@99"
         },
         {
-          "command": "vs-code-aster.resultsViewer",
+          "command": "code-aster-bridge.resultsViewer",
           "when": "resourceExtname =~ /^\\.(r?med|mmed)$/",
           "group": "navigation"
         }
@@ -306,10 +309,10 @@
       }
     },
     "configuration": {
-      "title": "VS Code Aster",
+      "title": "Code Aster Bridge",
       "type": "object",
       "properties": {
-        "vs-code-aster.commFileExtensions": {
+        "code-aster-bridge.commFileExtensions": {
           "order": 0,
           "type": "array",
           "items": {
@@ -331,7 +334,7 @@
           ],
           "markdownDescription": "Specifies the file extensions to be recognized as Code Aster command files. Default includes `.comm`, `.com`, and `.com0`-`.com9`. You can customize this list as needed."
         },
-        "vs-code-aster.medFileExtensions": {
+        "code-aster-bridge.medFileExtensions": {
           "order": 0,
           "type": "array",
           "items": {
@@ -344,44 +347,44 @@
           ],
           "markdownDescription": "Specifies the file extensions to be recognized as MED mesh/result files. code_aster may also write MED data under numeric extensions matching the I/O unit (e.g. `.21`, `.71`). Add such extensions here to apply the MED icon and language association. Extensions listed here are automatically written to `files.associations`."
         },
-        "vs-code-aster.aliasForRun": {
+        "code-aster-bridge.aliasForRun": {
           "order": 1,
           "type": "string",
           "default": "cave run",
           "markdownDescription": "Command that launches a study. The **Run** button executes `<alias> file.export` in a terminal opened in the `.export` folder. Examples: `cave run` (default: Docker image managed by cave), `run_aster` (native install whose `bin/` is on PATH), `/opt/aster/bin/run_aster` or `%LOCALAPPDATA%\\code_aster\\bin\\run_aster.bat` (full path to the launcher; with the Windows installer use the `bin\\run_aster.bat` at the install root, it sets up the environment). Run **Locate code_aster install** from the Command Palette to fill this automatically from an install folder."
         },
-        "vs-code-aster.pythonExecutablePath": {
+        "code-aster-bridge.pythonExecutablePath": {
           "order": 2,
           "type": "string",
           "default": "python3",
           "markdownDescription": "Python executable that runs the language server (3.10 or later; its libraries ship with the extension, nothing to install). Leave `python3` to let the extension find one: the `py` launcher on Windows, then `python3` and `python`."
         },
-        "vs-code-aster.formatter": {
+        "code-aster-bridge.formatter": {
           "order": 2.6,
           "type": "string",
           "default": "ruff",
-          "markdownDescription": "Formatter for `.comm` files. Use `ruff` (default) to format via `python -m ruff format` using the interpreter at `#vs-code-aster.pythonExecutablePath#`, `off` to disable formatting, or any custom shell command (e.g. `black - -q`) that reads source on stdin and writes the formatted result to stdout."
+          "markdownDescription": "Formatter for `.comm` files. Use `ruff` (default) to format via `python -m ruff format` using the interpreter at `#code-aster-bridge.pythonExecutablePath#`, `off` to disable formatting, or any custom shell command (e.g. `black - -q`) that reads source on stdin and writes the formatted result to stdout."
         },
-        "vs-code-aster.exportAutoComments": {
+        "code-aster-bridge.exportAutoComments": {
           "order": 2.7,
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Insert the \"generated by VS Code Aster\" header and the section comments (`# Simulation parameters`, `# Input files`, `# Output files`) when saving or formatting `.export` files. When disabled, these comments are removed; your own comments are kept."
+          "markdownDescription": "Insert the \"generated by Code Aster Bridge\" header and the section comments (`# Simulation parameters`, `# Input files`, `# Output files`) when saving or formatting `.export` files. When disabled, these comments are removed; your own comments are kept."
         },
-        "vs-code-aster.asterCatalogPath": {
+        "code-aster-bridge.asterCatalogPath": {
           "order": 2.5,
           "type": "string",
           "default": "",
           "markdownDescription": "Optional path to the `code_aster` Python package of a local install: the directory that contains `Cata/`, typically `<install>/lib/aster/code_aster` on Linux or `%LOCALAPPDATA%\\code_aster\\codeaster-dist\\lib\\aster\\code_aster` with the Windows installer. The language server reads completions, signatures and diagnostics from it. When empty, the extension auto-detects the cave-selected version and extracts the catalog from the corresponding Docker image; if that fails, it falls back to the bundled catalog. Run **Locate code_aster install** from the Command Palette to fill this automatically from an install folder."
         },
-        "vs-code-aster.maxRunLogs": {
+        "code-aster-bridge.maxRunLogs": {
           "order": 3,
           "type": "integer",
           "default": 10,
           "minimum": 1,
           "markdownDescription": "Number of run logs to keep per project in `.vs-code-aster/run_logs/`. Older logs are deleted when a new run starts."
         },
-        "vs-code-aster.viewer.hiddenObjectOpacity": {
+        "code-aster-bridge.viewer.hiddenObjectOpacity": {
           "order": 10,
           "type": "number",
           "default": 0,
@@ -389,15 +392,15 @@
           "maximum": 0.5,
           "markdownDescription": "Opacity of objects hidden via the eye button in the mesh viewer (0 = fully invisible, 0.5 = 50% visible as a ghost)."
         },
-        "vs-code-aster.viewer.edgeThresholdMultiplier": {
+        "code-aster-bridge.viewer.edgeThresholdMultiplier": {
           "order": 11.5,
           "type": "number",
           "default": 1,
           "minimum": 0.25,
           "maximum": 5,
-          "markdownDescription": "Sensitivity of the threshold-based mesh edge display (see `#vs-code-aster.viewer.edgeMode#`). Higher values reveal mesh edges from farther away."
+          "markdownDescription": "Sensitivity of the threshold-based mesh edge display (see `#code-aster-bridge.viewer.edgeMode#`). Higher values reveal mesh edges from farther away."
         },
-        "vs-code-aster.viewer.edgeMode": {
+        "code-aster-bridge.viewer.edgeMode": {
           "order": 11,
           "type": "string",
           "default": "threshold",
@@ -413,9 +416,9 @@
             "Mesh edges are always visible. Large meshes will appear almost entirely black when zoomed out. Performance is impacted.",
             "Mesh edges are always hidden. All shapes will look slightly flat regardless of zoom level or mesh size."
           ],
-          "markdownDescription": "Controls how the wireframe edges drawn on each cell of the mesh are displayed in the viewer. Does not affect edge groups (1D named entities from the .med file — see `#vs-code-aster.viewer.edgeGroupThickness#`)."
+          "markdownDescription": "Controls how the wireframe edges drawn on each cell of the mesh are displayed in the viewer. Does not affect edge groups (1D named entities from the .med file — see `#code-aster-bridge.viewer.edgeGroupThickness#`)."
         },
-        "vs-code-aster.viewer.groupTransparency": {
+        "code-aster-bridge.viewer.groupTransparency": {
           "order": 15,
           "type": "number",
           "default": 0.2,
@@ -423,21 +426,21 @@
           "maximum": 0.5,
           "markdownDescription": "Opacity of the parent mesh when a sub-group is highlighted (0 = invisible, 0.5 = semi-visible)."
         },
-        "vs-code-aster.viewer.edgeGroupThickness": {
+        "code-aster-bridge.viewer.edgeGroupThickness": {
           "order": 12,
           "type": "integer",
           "default": 3,
           "minimum": 1,
           "maximum": 10,
-          "markdownDescription": "Line width (in pixels) used to render edge groups (1D named entities from the .med file) in the mesh viewer. Independent from the wireframe edges drawn on mesh cells (see `#vs-code-aster.viewer.edgeMode#`)."
+          "markdownDescription": "Line width (in pixels) used to render edge groups (1D named entities from the .med file) in the mesh viewer. Independent from the wireframe edges drawn on mesh cells (see `#code-aster-bridge.viewer.edgeMode#`)."
         },
-        "vs-code-aster.viewer.edgeGroupDepthOffset": {
+        "code-aster-bridge.viewer.edgeGroupDepthOffset": {
           "order": 13,
           "type": "boolean",
           "default": true,
           "markdownDescription": "Render edge groups above the mesh surface to avoid z-fighting (flickering lines). Disable if edge groups appear offset from their true position."
         },
-        "vs-code-aster.viewer.nodeGroupSize": {
+        "code-aster-bridge.viewer.nodeGroupSize": {
           "order": 14,
           "type": "number",
           "default": 1,
@@ -445,7 +448,7 @@
           "maximum": 4,
           "markdownDescription": "Multiplier applied to the size of node-group points in the mesh viewer. Points still scale with zoom; this controls their base size."
         },
-        "vs-code-aster.viewer.sidebarSort": {
+        "code-aster-bridge.viewer.sidebarSort": {
           "order": 19,
           "type": "string",
           "default": "natural",
@@ -459,55 +462,55 @@
           ],
           "markdownDescription": "Order used for groups in the mesh viewer sidebar."
         },
-        "vs-code-aster.viewer.groupByKind": {
+        "code-aster-bridge.viewer.groupByKind": {
           "order": 20,
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Bucket groups by kind in the mesh viewer sidebar (volumes, then faces, then edges, then nodes). When disabled, all groups of an object are shown in a single list sorted by `#vs-code-aster.viewer.sidebarSort#`."
+          "markdownDescription": "Bucket groups by kind in the mesh viewer sidebar (volumes, then faces, then edges, then nodes). When disabled, all groups of an object are shown in a single list sorted by `#code-aster-bridge.viewer.sidebarSort#`."
         },
-        "vs-code-aster.viewer.groupArrowKeys": {
+        "code-aster-bridge.viewer.groupArrowKeys": {
           "order": 21,
           "type": "boolean",
           "default": true,
           "markdownDescription": "In the mesh viewer, after clicking a group, the Up and Down arrow keys highlight the previous or next group of the sidebar instead."
         },
-        "vs-code-aster.viewer.showOrientationWidget": {
+        "code-aster-bridge.viewer.showOrientationWidget": {
           "order": 16,
           "type": "boolean",
           "default": true,
           "markdownDescription": "Show the orientation axes widget in the bottom-right corner of the viewer."
         },
-        "vs-code-aster.viewer.showFps": {
+        "code-aster-bridge.viewer.showFps": {
           "order": 16.5,
           "type": "boolean",
           "default": false,
           "markdownDescription": "Show the frame rate (frames drawn per second) under the element counter of the mesh viewer. The view is only redrawn while it changes, so it reads idle otherwise."
         },
-        "vs-code-aster.viewer.showBoundingBox": {
+        "code-aster-bridge.viewer.showBoundingBox": {
           "order": 17,
           "type": "boolean",
           "default": false,
           "markdownDescription": "Show a bounding box with X/Y/Z tick marks and values around the loaded meshes in the viewer."
         },
-        "vs-code-aster.viewer.showWireframe": {
+        "code-aster-bridge.viewer.showWireframe": {
           "order": 18,
           "type": "boolean",
           "default": false,
           "markdownDescription": "Render meshes in wireframe mode instead of solid surfaces."
         },
-        "vs-code-aster.viewer.dreamBackground": {
+        "code-aster-bridge.viewer.dreamBackground": {
           "order": 22,
           "type": "boolean",
           "default": false,
           "markdownDescription": "Cosmetic animated EDF orange and blue light blobs slowly breathing behind the mesh. Purely decorative — does not affect mesh lighting."
         },
-        "vs-code-aster.viewer.autoRotate": {
+        "code-aster-bridge.viewer.autoRotate": {
           "order": 23,
           "type": "boolean",
           "default": false,
           "markdownDescription": "Automatically rotate the view around the current vertical axis like a turntable."
         },
-        "vs-code-aster.viewer.autoRotateSpeed": {
+        "code-aster-bridge.viewer.autoRotateSpeed": {
           "order": 24,
           "type": "number",
           "default": 15,
@@ -515,7 +518,7 @@
           "maximum": 180,
           "markdownDescription": "Default auto-rotation speed in degrees per second (between `5` and `180`). Transient overrides from the toolbar popover are not persisted."
         },
-        "vs-code-aster.viewer.autoRotateReverse": {
+        "code-aster-bridge.viewer.autoRotateReverse": {
           "order": 25,
           "type": "boolean",
           "default": false,

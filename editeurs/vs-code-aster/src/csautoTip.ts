@@ -70,7 +70,7 @@ export async function onStudyRun(exportPath: string): Promise<void> {
   await state.update(KEY_SHOWN, tip.shownCount + 1);
   await state.update(KEY_LAST, tip.now);
   const choice = await vscode.window.showInformationMessage(
-    'Running several code_aster studies? csauto, also by Simvia, generates a whole ' +
+    'Running several code_aster studies? csauto, by Simvia, generates a whole ' +
       'parameter study from one table and a template, runs it locally or on Slurm, and ' +
       'follows every case in a dashboard inside VS Code.',
     'Install csauto',

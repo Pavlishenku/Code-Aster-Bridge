@@ -1,6 +1,5 @@
 # beam_poutre.export
-# This file was generated using VS Code Aster - https://github.com/simvia-tech/vs-code-aster
-# VS Code Aster is an open-source project maintained by Simvia - https://simvia.tech
+# This file was generated using Code Aster Bridge - https://github.com/Pavlishenku/Code-Aster-Bridge
 
 # Simulation parameters
 P time_limit 300

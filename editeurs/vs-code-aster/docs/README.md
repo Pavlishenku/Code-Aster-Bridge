@@ -1,4 +1,4 @@
-# VS Code Aster documentation
+# Code Aster Bridge documentation
 
 These pages are the source of the documentation website (built by `docs-site/`). They also read fine on GitHub.
 

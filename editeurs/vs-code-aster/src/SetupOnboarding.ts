@@ -28,7 +28,7 @@ const CAVE_INSTALL_CMD =
  * again). Persisted decisions live in `context.globalState`.
  *
  * Called automatically on first `.comm` / `.export` open per session;
- * also exposed as `vs-code-aster.runSetup` for explicit invocation.
+ * also exposed as `code-aster-bridge.runSetup` for explicit invocation.
  */
 export async function runSetupProbes(
   context: vscode.ExtensionContext,
@@ -55,7 +55,7 @@ export async function runSetupProbes(
     // Native code_aster (run alias is not cave): Docker, cave and the image
     // picker don't apply. The sidebar's Setup group covers asterCatalogPath.
     const alias = vscode.workspace
-      .getConfiguration('vs-code-aster')
+      .getConfiguration('code-aster-bridge')
       .get<string>('aliasForRun', 'cave run');
     if (isNativeRunAlias(alias)) {
       return;
@@ -95,7 +95,7 @@ async function stepPython(context: vscode.ExtensionContext, force?: boolean) {
   } else if (choice === 'Choose interpreter') {
     void vscode.commands.executeCommand(
       'workbench.action.openSettings',
-      'vs-code-aster.pythonExecutablePath'
+      'code-aster-bridge.pythonExecutablePath'
     );
   } else if (choice === "Don't ask again") {
     await context.globalState.update(KEY_PYTHON, true);
@@ -108,7 +108,7 @@ async function stepRuff(context: vscode.ExtensionContext, force?: boolean) {
   if (!force && context.globalState.get<boolean>(KEY_RUFF)) {
     return;
   }
-  const config = vscode.workspace.getConfiguration('vs-code-aster');
+  const config = vscode.workspace.getConfiguration('code-aster-bridge');
   if ((config.get<string>('formatter') || 'ruff').trim() !== 'ruff') {
     return; // user picked a different formatter, nothing to install.
   }
@@ -177,7 +177,7 @@ async function stepDocker(context: vscode.ExtensionContext, force?: boolean): Pr
   if (choice === 'Install Docker') {
     void vscode.env.openExternal(vscode.Uri.parse('https://docs.docker.com/get-docker/'));
   } else if (choice === 'I have code_aster') {
-    void vscode.commands.executeCommand('vs-code-aster.locateInstall');
+    void vscode.commands.executeCommand('code-aster-bridge.locateInstall');
   }
   return false;
 }

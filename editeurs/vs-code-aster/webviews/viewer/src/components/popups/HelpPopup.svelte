@@ -308,18 +308,18 @@
       {:else if activeTab === 'About'}
         <div class="space-y-3 text-ui-text-secondary">
           <p>
-            This extension is made by <a
-              href="https://simvia.tech"
+            Code Aster Bridge is a modified version of <a
+              href="https://github.com/simvia-tech/vs-code-aster"
               target="_blank"
               rel="noopener noreferrer"
               class="text-ui-link underline"
             >
-              Simvia
-            </a>.
+              VS Code Aster
+            </a>, made by Simvia. Simvia has no part in this version.
           </p>
           <p>
             Source code and issue tracker are available on <a
-              href="https://github.com/simvia-tech/vs-code-aster"
+              href="https://github.com/Pavlishenku/Code-Aster-Bridge"
               target="_blank"
               rel="noopener noreferrer"
               class="text-ui-link underline"

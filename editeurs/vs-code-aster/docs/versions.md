@@ -6,7 +6,7 @@ The language server reads the code_aster **command catalog** (the `Cata/` packag
 
 The first one available wins:
 
-1. **`vs-code-aster.asterCatalogPath`**, when it points to a folder that contains `Cata/`. A path without `Cata/` is ignored.
+1. **`code-aster-bridge.asterCatalogPath`**, when it points to a folder that contains `Cata/`. A path without `Cata/` is ignored.
 2. **The cave-selected version**: the version written in `~/.cave`. Its catalog is extracted from the local Docker image `simvia/code_aster:<version>` (no download) into `~/.cache/vs-code-aster/catalogs/<version>/` and reused afterwards. A status bar message "Extracting code_aster catalog (`<version>`)…" shows while it runs.
 3. **The bundled catalog**, code_aster 16.7, shipped with the extension.
 

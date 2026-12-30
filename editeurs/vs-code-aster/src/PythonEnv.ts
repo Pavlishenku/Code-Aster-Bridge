@@ -99,14 +99,14 @@ export async function initPythonDiscovery(context: vscode.ExtensionContext): Pro
 
 /**
  * Resolve the Python interpreter the extension runs. Order:
- *   1. user-set `vs-code-aster.pythonExecutablePath` (anything other than
+ *   1. user-set `code-aster-bridge.pythonExecutablePath` (anything other than
  *      the literal default `python3`),
  *   2. the managed venv at `<globalStorageUri>/.venv` (created by the setup),
  *   3. the Python found by `initPythonDiscovery` (3.10 or later),
  *   4. `python3`, so a missing Python fails with a clear "not found".
  */
 export function resolvePythonExecutable(context: vscode.ExtensionContext): string {
-  const config = vscode.workspace.getConfiguration('vs-code-aster');
+  const config = vscode.workspace.getConfiguration('code-aster-bridge');
   const userSetting = (config.get<string>('pythonExecutablePath') || '').trim();
   if (userSetting && userSetting !== 'python3') {
     return userSetting;
@@ -136,7 +136,7 @@ export function managedVenvPython(context: vscode.ExtensionContext): string {
  */
 export function userHasCustomPython(): boolean {
   const userSetting = (
-    vscode.workspace.getConfiguration('vs-code-aster').get<string>('pythonExecutablePath') || ''
+    vscode.workspace.getConfiguration('code-aster-bridge').get<string>('pythonExecutablePath') || ''
   ).trim();
   return userSetting !== '' && userSetting !== 'python3';
 }

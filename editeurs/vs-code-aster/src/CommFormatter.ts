@@ -17,14 +17,14 @@ function log(line: string) {
 /**
  * Resolve the command and args used to format a `.comm` file. Default is
  * the configured Python interpreter running `ruff format`. Users can override
- * `vs-code-aster.formatter` with a full shell command if they prefer a
+ * `code-aster-bridge.formatter` with a full shell command if they prefer a
  * different tool (black, a wrapper script, …).
  */
 function resolveFormatterCommand(
   context: vscode.ExtensionContext,
   documentPath: string
 ): { cmd: string; args: string[] } | null {
-  const config = vscode.workspace.getConfiguration('vs-code-aster');
+  const config = vscode.workspace.getConfiguration('code-aster-bridge');
   const formatter = (config.get<string>('formatter') || 'ruff').trim();
   if (!formatter || formatter === 'off') {
     return null;
@@ -152,7 +152,7 @@ export class CommFormatter
           )
           .then((choice) => {
             if (choice === 'Run setup checks') {
-              void vscode.commands.executeCommand('vs-code-aster.runSetup');
+              void vscode.commands.executeCommand('code-aster-bridge.runSetup');
             } else if (choice === 'Show log' && channel) {
               channel.show();
             }

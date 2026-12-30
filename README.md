@@ -1,9 +1,8 @@
 # Code Aster Bridge
 
-Code Aster Bridge (nom susceptible de changer) est une version de
-[code_aster](https://code-aster.org), le code de calcul par éléments finis d'EDF, complétée pour
-les ouvrages d'art. Une étude s'écrit et se lance depuis Visual Studio Code, où s'affichent aussi
-les résultats.
+Code Aster Bridge (nom susceptible de changer), c'est [code_aster](https://code-aster.org) avec des
+commandes en plus pour calculer des ponts. On écrit et on lance les calculs depuis VS Code, et on y
+regarde les résultats.
 
 ```python
 LIGNES = CALC_LIGNE_INFL(                                  # lignes d'influence exactes
@@ -14,6 +13,8 @@ TRAFIC = CALC_TRAFIC(                                      # position la plus d�
     LIGNE_INFL=_F(TABLE=LIGNES, NOM_PARA="M_B"), CHARGE=_F(NOM="LM71", MODELE="LM71")
 )
 ```
+
+(extrait simplifié de l'exemple 2, fourni avec la version Windows)
 
 ## Ce qui est ajouté à code_aster
 
@@ -28,9 +29,8 @@ TRAFIC = CALC_TRAFIC(                                      # position la plus d�
 
 ## Installation
 
-**Windows 11** : le [dossier public][drive] contient le logiciel, l'extension VS Code, quatre
-exemples commentés et un mode d'emploi (`LISEZMOI.txt`). Aucun droit d'administrateur n'est
-nécessaire.
+**Windows 11** : tout est dans [ce dossier][drive] (logiciel, extension VS Code, quatre exemples).
+Commencez par `LISEZMOI.txt`.
 
 **Linux**, depuis les sources, avec [pixi](https://pixi.sh) :
 
@@ -47,17 +47,19 @@ pixi run ../install/bin/run_aster etude.export
 | Document | Contenu |
 |---|---|
 | [`asterbridge/doc/`](asterbridge/doc) | Une fiche par module : commandes, méthodes, limites |
-| [`construction_windows_sans_admin.md`](asterbridge/doc/construction_windows_sans_admin.md) | Construire la version Windows |
+| [`construction_windows.md`](asterbridge/doc/construction_windows.md) | Construire la version Windows |
 | [`editeurs/vs-code-aster`](editeurs/vs-code-aster) | Extension VS Code |
 | [`licences.md`](asterbridge/doc/licences.md) | Outils, dépendances et licences |
 
 ## Avertissement
 
-Le logiciel est en cours de vérification. Ses résultats sont comparés à des solutions analytiques et
-à des calculs publiés, mais il contient certainement des erreurs. Ils restent sous la responsabilité
-de la personne qui mène le calcul. Pour signaler un problème, ouvrir un ticket dans ce dépôt.
+Il reste sûrement des erreurs. Vérifiez vos résultats, vous en restez responsable. Le code de calcul
+est fourni tel quel, sans aucune garantie.
 
-Licence GPL-3.0, comme code_aster (EDF) et l'extension VS Code Aster (Simvia), dont ce projet est
-indépendant. Ajouts : copyright 2026 Anas Hafid.
+Ce projet part de la version officielle de code_aster (EDF) et de l'extension VS Code Aster (Simvia),
+que j'ai modifiées. Ni EDF ni Simvia n'ont vérifié ou approuvé cette version, qui n'a rien à voir
+avec eux. En cas de problème, ouvrez un ticket ici plutôt que de les contacter.
+
+Licence GPL-3.0, comme les deux projets d'origine. Ajouts : copyright 2026 Anas Hafid.
 
 [drive]: https://drive.google.com/drive/folders/16NyfKwp5-28Xpq--jevteB6h32TEM5hQ

@@ -99,7 +99,7 @@ export function quoteRunCommand(cmd: string, platform: NodeJS.Platform = process
 }
 
 /**
- * `vs-code-aster.locateInstall`: folder picker that fills `asterCatalogPath`
+ * `code-aster-bridge.locateInstall`: folder picker that fills `asterCatalogPath`
  * and `aliasForRun` from a native code_aster installation.
  */
 export async function locateCodeAsterInstall(): Promise<void> {
@@ -124,13 +124,13 @@ export async function locateCodeAsterInstall(): Promise<void> {
     if (choice === 'Open settings') {
       void vscode.commands.executeCommand(
         'workbench.action.openSettings',
-        '@ext:simvia.vs-code-aster'
+        '@ext:anas-hafid.code-aster-bridge'
       );
     }
     return;
   }
 
-  const cfg = vscode.workspace.getConfiguration('vs-code-aster');
+  const cfg = vscode.workspace.getConfiguration('code-aster-bridge');
   const done: string[] = [];
   if (layout.catalogPath) {
     await cfg.update('asterCatalogPath', layout.catalogPath, vscode.ConfigurationTarget.Global);
@@ -154,7 +154,7 @@ export async function locateCodeAsterInstall(): Promise<void> {
   if (layout.catalogPath) {
     // Via the command rather than importing LspServer: that module pulls in
     // vscode-languageclient, which this unit-testable file must stay clear of.
-    void vscode.commands.executeCommand('vs-code-aster.restartLSPServer');
+    void vscode.commands.executeCommand('code-aster-bridge.restartLSPServer');
   }
   const choice = await vscode.window.showInformationMessage(
     `code_aster install configured (${done.join(', ')}). ${missing}`.trim(),
@@ -163,7 +163,7 @@ export async function locateCodeAsterInstall(): Promise<void> {
   if (choice === 'Open settings') {
     void vscode.commands.executeCommand(
       'workbench.action.openSettings',
-      '@ext:simvia.vs-code-aster'
+      '@ext:anas-hafid.code-aster-bridge'
     );
   }
 }

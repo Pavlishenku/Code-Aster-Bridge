@@ -1,6 +1,6 @@
 # Development
 
-How to build, run and test VS Code Aster from source. For the contribution workflow (branches, pull requests), see [CONTRIBUTING.md](../CONTRIBUTING.md).
+How to build, run and test Code Aster Bridge from source. For the contribution workflow (branches, pull requests), see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Prerequisites
 
@@ -10,8 +10,8 @@ How to build, run and test VS Code Aster from source. For the contribution workf
 ## Setup
 
 ```bash
-git clone https://github.com/simvia-tech/vs-code-aster.git
-cd vs-code-aster
+git clone https://github.com/Pavlishenku/Code-Aster-Bridge.git
+cd Code-Aster-Bridge/editeurs/vs-code-aster
 npm install
 ```
 
@@ -22,18 +22,18 @@ npm install
 The extension runs as three processes:
 
 1. **Extension host** (`src/`): TypeScript bundled by esbuild into `dist/extension.js`. `src/extension.ts` registers the commands, the sidebar, the custom editors and starts the language client.
-2. **Python language server** (`python/lsp/`): a `pygls` server launched over stdio with the interpreter of `vs-code-aster.pythonExecutablePath`. Per-feature logic lives in `python/lsp/managers/`. The command catalog is found by `src/CatalogResolver.ts`: the `asterCatalogPath` setting, the cave-selected Docker image, or the bundled fallback in `python/data/`.
+2. **Python language server** (`python/lsp/`): a `pygls` server launched over stdio with the interpreter of `code-aster-bridge.pythonExecutablePath`. Per-feature logic lives in `python/lsp/managers/`. The command catalog is found by `src/CatalogResolver.ts`: the `asterCatalogPath` setting, the cave-selected Docker image, or the bundled fallback in `python/data/`.
 3. **Svelte webviews** (`webviews/`): `viewer` (VTK.js mesh viewer), `export` (the `.export` form), `study` (study generator) and `validation` (validation report), with shared components in `webviews/shared/`. Each builds into its own `dist/` with Vite.
 
 ## Running the extension
 
 Press `F5` (**Run > Start Debugging**). This opens a second VS Code window with the extension loaded and starts the watch tasks of `.vscode/tasks.json`:
 
-| Task | What it does |
-| --- | --- |
-| `npm: watch:esbuild` | Rebuilds the extension host on save |
-| `npm: watch:tsc` | Type-checks the extension host continuously |
-| `npm: watch:webview` | Rebuilds the four webviews on save |
+| Task                 | What it does                                |
+| -------------------- | ------------------------------------------- |
+| `npm: watch:esbuild` | Rebuilds the extension host on save         |
+| `npm: watch:tsc`     | Type-checks the extension host continuously |
+| `npm: watch:webview` | Rebuilds the four webviews on save          |
 
 After a change in `src/`, reload the debug window (`Ctrl+R`). After a change in a webview, wait for the rebuild and run **Developer: Reload Webviews**.
 
@@ -48,14 +48,14 @@ npm run compile
 
 ## Tests
 
-| Command | What it runs |
-| --- | --- |
-| `npm test` | Vitest (TypeScript and webviews), then pytest |
-| `npm run test:unit` | Vitest unit tests of the extension host |
-| `npm run test:webview` | Vitest tests of the webviews |
-| `npm run test:scenario` | Study generator golden files (`test:scenario:update` refreshes them) |
-| `npm run test:py` | pytest on `python/tests` (mesh tests skip when `medcoupling` is missing) |
-| `npm run test:integration` | VS Code integration tests (`test:integration:headless` under xvfb) |
+| Command                    | What it runs                                                             |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `npm test`                 | Vitest (TypeScript and webviews), then pytest                            |
+| `npm run test:unit`        | Vitest unit tests of the extension host                                  |
+| `npm run test:webview`     | Vitest tests of the webviews                                             |
+| `npm run test:scenario`    | Study generator golden files (`test:scenario:update` refreshes them)     |
+| `npm run test:py`          | pytest on `python/tests` (mesh tests skip when `medcoupling` is missing) |
+| `npm run test:integration` | VS Code integration tests (`test:integration:headless` under xvfb)       |
 
 ## MED reader
 

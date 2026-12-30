@@ -37,26 +37,26 @@ export async function isHdf5File(fsPath: string): Promise<boolean> {
 }
 
 /**
- * Check if the given extension is already in `vs-code-aster.medFileExtensions`
+ * Check if the given extension is already in `code-aster-bridge.medFileExtensions`
  * (case-insensitive). Exported so `extension.ts` can use the same source of
  * truth when deciding whether to route a tab to the mesh viewer.
  */
 export function isExtensionConfigured(ext: string): boolean {
-  const config = vscode.workspace.getConfiguration('vs-code-aster');
+  const config = vscode.workspace.getConfiguration('code-aster-bridge');
   const current = config.get<string[]>('medFileExtensions', ['.med', '.mmed', '.rmed']);
   const normalized = ext.toLowerCase();
   return current.some((e) => e.toLowerCase() === normalized);
 }
 
 /**
- * Append an extension to `vs-code-aster.medFileExtensions` (globally).
+ * Append an extension to `code-aster-bridge.medFileExtensions` (globally).
  * No-op if already present.
  */
 async function addExtensionToConfig(ext: string): Promise<void> {
   if (isExtensionConfigured(ext)) {
     return;
   }
-  const config = vscode.workspace.getConfiguration('vs-code-aster');
+  const config = vscode.workspace.getConfiguration('code-aster-bridge');
   const current = config.get<string[]>('medFileExtensions', ['.med', '.mmed', '.rmed']);
   await config.update(
     'medFileExtensions',
@@ -143,7 +143,7 @@ async function promptAddMedExtension(
  * first bytes match the HDF5 magic and whose extension isn't already
  * registered for MED.
  */
-const CONTEXT_KEY = 'vs-code-aster.canConvertActiveToMed';
+const CONTEXT_KEY = 'code-aster-bridge.canConvertActiveToMed';
 
 /** Extract a file URI from a Tab's input, if the tab points at a local file. */
 function getTabFileUri(tab: vscode.Tab): vscode.Uri | undefined {

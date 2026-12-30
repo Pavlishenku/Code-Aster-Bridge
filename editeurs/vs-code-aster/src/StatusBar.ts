@@ -24,7 +24,7 @@ export class StatusBar {
 
   private constructor() {
     this.statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
-    this.statusBarItem.command = 'vs-code-aster.commandBrowser.focus';
+    this.statusBarItem.command = 'code-aster-bridge.commandBrowser.focus';
   }
 
   public static get instance(): StatusBar {

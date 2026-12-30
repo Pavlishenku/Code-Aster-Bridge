@@ -49,7 +49,7 @@
   let meshGroups = $state<MeshGroups>(EMPTY_GROUPS);
   let groupsAvailable = $state(true);
   let initialized = $state(false);
-  // Mirrors the vs-code-aster.exportAutoComments setting (sent in init).
+  // Mirrors the code-aster-bridge.exportAutoComments setting (sent in init).
   let exportAutoComments = $state(true);
 
   let simviaLogoUrl = $state('');

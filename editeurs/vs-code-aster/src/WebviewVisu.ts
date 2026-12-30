@@ -122,7 +122,7 @@ export class WebviewVisu implements vscode.Disposable {
           break;
         case 'saveSettings':
           // Persist viewer settings back to VS Code configuration
-          const cfg = vscode.workspace.getConfiguration('vs-code-aster');
+          const cfg = vscode.workspace.getConfiguration('code-aster-bridge');
           const settingKeys = [
             'hiddenObjectOpacity',
             'edgeMode',
@@ -232,7 +232,7 @@ export class WebviewVisu implements vscode.Disposable {
   }
 
   private doSendInit(fileContexts: string[], objFilenames: string[]): void {
-    const config = vscode.workspace.getConfiguration('vs-code-aster');
+    const config = vscode.workspace.getConfiguration('code-aster-bridge');
     const settings = {
       hiddenObjectOpacity: config.get<number>('viewer.hiddenObjectOpacity', 0),
       edgeMode: config.get<string>('viewer.edgeMode', 'threshold'),

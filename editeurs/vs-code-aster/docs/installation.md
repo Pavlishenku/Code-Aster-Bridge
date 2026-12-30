@@ -1,26 +1,14 @@
 # Installation
 
-VS Code Aster needs the extension itself, a Python 3.10 or later for its language features, and (to run studies) a way to launch code_aster. The language server's libraries ship with the extension: there is nothing to `pip install` for editing.
+Code Aster Bridge needs the extension itself, a Python 3.10 or later for its language features, and (to run studies) a way to launch code_aster. The language server's libraries ship with the extension: there is nothing to `pip install` for editing.
 
 ## 1. Install the extension
 
-### From the Marketplace
+### From the VSIX file
 
-1. Open the Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`).
-2. Search for `VS Code Aster`.
-3. Click **Install**.
+Code Aster Bridge is not on the Marketplace. Download `code-aster-bridge-<version>.vsix` (link in the [README](https://github.com/Pavlishenku/Code-Aster-Bridge#readme) of the project), then run **Extensions: Install from VSIX...** from the Command Palette. If VS Code Aster by Simvia is installed too, disable one of the two: both open the same files.
 
-Or from a terminal:
-
-```bash
-code --install-extension simvia.vs-code-aster
-```
-
-### From a .vsix file
-
-For an offline machine, download `vs-code-aster-<version>.vsix` from the [releases page](https://github.com/simvia-tech/vs-code-aster/releases), then run **Extensions: Install from VSIX...** from the Command Palette and pick the file.
-
-> WSL users: copy the `.vsix` into the WSL file system first, for example `cp /mnt/c/Users/<you>/Downloads/vs-code-aster-<version>.vsix ~/`.
+> WSL users: copy the `.vsix` into the WSL file system first, for example `cp /mnt/c/Users/<you>/Downloads/code-aster-bridge-<version>.vsix ~/`.
 
 ## 2. Python
 
@@ -28,7 +16,7 @@ The language features (completion, hover, diagnostics, formatting) run on **any 
 
 ### How the interpreter is chosen
 
-1. `vs-code-aster.pythonExecutablePath`, when you set it to anything other than the default `python3`.
+1. `code-aster-bridge.pythonExecutablePath`, when you set it to anything other than the default `python3`.
 2. The private environment created by earlier versions of the extension (`<globalStorage>/.venv`), when it exists.
 3. Otherwise the extension looks for one: the `py` launcher on Windows, then `python3`, `python` and `python3.14` down to `python3.10`. It keeps the first one that is 3.10 or later.
 
@@ -41,7 +29,7 @@ If no suitable Python is found, a message offers **Download Python** (python.org
 The first time in a session that you open a `.comm` or `.export` file, the extension checks what is missing and asks about each item in turn, in this order:
 
 1. **Python**, only if no Python 3.10 or later was found (see above).
-2. **ruff**, the `.comm` formatter. Asked only when `vs-code-aster.formatter` is `ruff`. Optional.
+2. **ruff**, the `.comm` formatter. Asked only when `code-aster-bridge.formatter` is `ruff`. Optional.
 3. **Docker**. **Install Docker** opens the Docker installation guide. **I have code_aster** runs **Locate code_aster install (native, without cave)** instead (see [Using an existing install](#using-an-existing-code_aster-install)).
 4. **cave**. On Linux and macOS, **Install** opens a terminal named `cave install` that runs the cave install script (it uses `sudo`), and **Show me the command** prints it instead. On Windows, **Open install instructions** opens the cave page.
 5. **A code_aster version**. **Install version…** opens the version picker (see [code_aster versions](./versions.md)).
@@ -62,8 +50,8 @@ The **Run** button executes `<aliasForRun> <file>.export`. Pick one of these set
 
 If code_aster is already installed (native Linux build, Windows installer, cluster module), run **Locate code_aster install (native, without cave)** from the Command Palette and pick the installation folder. The installation root, its `lib/aster` folder or the `code_aster` package itself are all accepted. Two settings are written to your user settings:
 
-- `vs-code-aster.aliasForRun`: the launcher, `<install>/bin/run_aster` (quoted when the path contains spaces).
-- `vs-code-aster.asterCatalogPath`: the `code_aster` Python package of the install, the folder that contains `Cata/` (typically `<install>/lib/aster/code_aster`).
+- `code-aster-bridge.aliasForRun`: the launcher, `<install>/bin/run_aster` (quoted when the path contains spaces).
+- `code-aster-bridge.asterCatalogPath`: the `code_aster` Python package of the install, the folder that contains `Cata/` (typically `<install>/lib/aster/code_aster`).
 
 The language server restarts and reads the catalog of your install. With the Windows installer (default location `%LOCALAPPDATA%\code_aster`), the values are `<install>\bin\run_aster.bat` and `<install>\codeaster-dist\lib\aster\code_aster`.
 

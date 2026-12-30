@@ -70,13 +70,6 @@ L'archive contient dans `licenses/` les textes de licence de ses composants et
 leur liste (`INDEX.txt`) ; les sources de code_aster et des ajouts sont celles
 du dépôt public.
 
-**Point ouvert** : l'archive réunit des programmes sous GPL-3.0 (code_aster,
-MFront) et des bibliothèques propriétaires (MKL, bibliothèques d'exécution
-Intel). La GPL-3.0 ne l'admet sans réserve que pour des « bibliothèques
-système » (article 1), ce qui n'est pas établi pour MKL. Une construction avec
-OpenBLAS n'en réglerait qu'une partie, les bibliothèques d'exécution d'ifx
-restant nécessaires.
-
 ## Sources
 
 - Licence de Visual Studio Build Tools :

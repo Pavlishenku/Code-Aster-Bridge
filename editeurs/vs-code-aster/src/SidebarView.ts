@@ -14,25 +14,28 @@ import { probePython, probeRuff, runProc } from './PythonEnv';
 import { evaluateSetup, isNativeRunAlias } from './setupChecks';
 import type { SetupAction, SetupRow } from './setupChecks';
 
-const VIEW_ID = 'vs-code-aster.sidebar';
+const VIEW_ID = 'code-aster-bridge.sidebar';
 
 type Status = 'ok' | 'warn' | 'error' | 'info';
 
 const SETUP_COMMANDS: Record<SetupAction, vscode.Command> = {
-  runSetup: { title: 'Run setup checks', command: 'vs-code-aster.runSetup' },
-  installVersion: { title: 'Install version', command: 'vs-code-aster.installCaveVersion' },
-  selectVersion: { title: 'Select version', command: 'vs-code-aster.selectCaveVersion' },
-  setCatalogPath: { title: 'Locate code_aster install', command: 'vs-code-aster.locateInstall' },
+  runSetup: { title: 'Run setup checks', command: 'code-aster-bridge.runSetup' },
+  installVersion: { title: 'Install version', command: 'code-aster-bridge.installCaveVersion' },
+  selectVersion: { title: 'Select version', command: 'code-aster-bridge.selectCaveVersion' },
+  setCatalogPath: {
+    title: 'Locate code_aster install',
+    command: 'code-aster-bridge.locateInstall',
+  },
   setRunAlias: {
     title: 'Open setting',
     command: 'workbench.action.openSettings',
-    arguments: ['@id:vs-code-aster.aliasForRun'],
+    arguments: ['@id:code-aster-bridge.aliasForRun'],
   },
-  installRuff: { title: 'Install ruff', command: 'vs-code-aster.installRuff' },
+  installRuff: { title: 'Install ruff', command: 'code-aster-bridge.installRuff' },
   setPythonPath: {
     title: 'Open setting',
     command: 'workbench.action.openSettings',
-    arguments: ['@id:vs-code-aster.pythonExecutablePath'],
+    arguments: ['@id:code-aster-bridge.pythonExecutablePath'],
   },
 };
 
@@ -116,7 +119,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
     // Re-render on relevant config changes.
     context.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('vs-code-aster')) {
+        if (e.affectsConfiguration('code-aster-bridge')) {
           this.refresh();
         }
       })
@@ -223,7 +226,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
   async revealCommandBrowser(): Promise<void> {
     // Make sure the activity-bar container is visible first.
     try {
-      await vscode.commands.executeCommand('workbench.view.extension.vs-code-aster');
+      await vscode.commands.executeCommand('workbench.view.extension.code-aster-bridge');
     } catch {
       /* ignore */
     }
@@ -306,11 +309,10 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
     };
 
     item.children = [
-      link('Star on GitHub', 'star-empty', 'https://github.com/simvia-tech/vs-code-aster'),
       link(
-        'Rate on VS Code Marketplace',
-        'feedback',
-        'https://marketplace.visualstudio.com/items?itemName=simvia.vs-code-aster&ssr=false#review-details'
+        'Code Aster Bridge on GitHub',
+        'github',
+        'https://github.com/Pavlishenku/Code-Aster-Bridge'
       ),
       link('Browse code_aster website', codeAsterIcon, 'https://www.code-aster.org/'),
       link(
@@ -323,7 +325,11 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
         'folder-library',
         'https://gitlab.com/codeaster/src/-/tree/main/astest?ref_type=heads'
       ),
-      link('Visit simvia.tech', 'globe', 'https://simvia.tech/'),
+      link(
+        'VS Code Aster by Simvia (original extension)',
+        'globe',
+        'https://github.com/simvia-tech/vs-code-aster'
+      ),
     ];
     return item;
   }
@@ -382,7 +388,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
       currentVersion: getSelectedCaveVersion(),
       bundledVersion: getBundledVersion(this.context),
       runAlias: vscode.workspace
-        .getConfiguration('vs-code-aster')
+        .getConfiguration('code-aster-bridge')
         .get<string>('aliasForRun', 'cave run'),
       userCatalogPath,
       userCatalogVersion: userCatalogPath ? readCatalogVersion(userCatalogPath) : null,
@@ -485,10 +491,10 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
     const isStudy = activeLang === 'comm' || activeLang === 'export';
     // Mesh viewer is the editor-title button on .comm files and .med
     // siblings (.mmed/.rmed plus user-configured numeric variants in
-    // `vs-code-aster.medFileExtensions`). Mirror the same rule here.
+    // `code-aster-bridge.medFileExtensions`). Mirror the same rule here.
     const medExts = new Set(
       vscode.workspace
-        .getConfiguration('vs-code-aster')
+        .getConfiguration('code-aster-bridge')
         .get<string[]>('medFileExtensions', ['.med', '.mmed', '.rmed'])
         .map((e) => e.toLowerCase())
     );
@@ -499,12 +505,12 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
       this.actionItem(
         'Generate study from scenario (beta)…',
         this.mediaIcon('icone-wand.svg'),
-        'vs-code-aster.generateStudy'
+        'code-aster-bridge.generateStudy'
       ),
       this.actionItem(
         isExport ? 'Edit export file' : 'New export file…',
         this.mediaIcon('icone-edit.svg'),
-        'vs-code-aster.exportDoc'
+        'code-aster-bridge.exportDoc'
       ),
     ];
     if (isStudy) {
@@ -512,7 +518,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
         this.actionItem(
           'Validate current study',
           this.mediaIcon('icone-validate.svg'),
-          'vs-code-aster.validateStudy'
+          'code-aster-bridge.validateStudy'
         )
       );
     }
@@ -521,7 +527,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
         this.actionItem(
           'Run with code_aster',
           this.mediaIcon('icone-rocket.svg'),
-          'vs-code-aster.run-aster'
+          'code-aster-bridge.run-aster'
         )
       );
     }
@@ -530,13 +536,13 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
         this.actionItem(
           'Open mesh viewer',
           this.mediaIcon('icone-eye.svg'),
-          'vs-code-aster.meshViewer'
+          'code-aster-bridge.meshViewer'
         )
       );
     }
     children.push(
-      this.actionItem('Restart language server', 'sync', 'vs-code-aster.restartLSPServer'),
-      this.actionItem('Show catalog info', 'info', 'vs-code-aster.showCatalogInfo')
+      this.actionItem('Restart language server', 'sync', 'code-aster-bridge.restartLSPServer'),
+      this.actionItem('Show catalog info', 'info', 'code-aster-bridge.showCatalogInfo')
     );
     item.children = children;
     return item;
@@ -575,14 +581,14 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
     } else if (!p.caveOk) {
       const missing = new Item('cave is not installed');
       missing.iconPath = statusIcon('warn');
-      missing.command = { title: 'Set up', command: 'vs-code-aster.runSetup' };
+      missing.command = { title: 'Set up', command: 'code-aster-bridge.runSetup' };
       missing.description = 'click to run setup';
       children.push(missing);
     } else if (p.installedVersions.length === 0) {
       const empty = new Item('No code_aster image installed');
       empty.iconPath = statusIcon('warn');
       empty.description = 'click to install';
-      empty.command = { title: 'Install', command: 'vs-code-aster.installCaveVersion' };
+      empty.command = { title: 'Install', command: 'code-aster-bridge.installCaveVersion' };
       children.push(empty);
     } else {
       for (const v of p.installedVersions) {
@@ -597,7 +603,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
         // <v> is already current.
         it.command = {
           title: 'Switch',
-          command: 'vs-code-aster.switchCaveVersion',
+          command: 'code-aster-bridge.switchCaveVersion',
           arguments: [v],
         };
         children.push(it);
@@ -605,7 +611,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
     }
     const install = new Item('Install another version…');
     install.iconPath = new vscode.ThemeIcon('cloud-download');
-    install.command = { title: 'Install', command: 'vs-code-aster.installCaveVersion' };
+    install.command = { title: 'Install', command: 'code-aster-bridge.installCaveVersion' };
     children.push(install);
     item.children = children;
     return item;
@@ -675,7 +681,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
     it.tooltip = inFile ? `${name} — used in this file` : `${name} — open documentation`;
     it.command = {
       title: 'Open documentation',
-      command: 'vs-code-aster.commandBrowser.openDoc',
+      command: 'code-aster-bridge.commandBrowser.openDoc',
       arguments: [name],
     };
     return it;
@@ -685,21 +691,21 @@ export class SidebarProvider implements vscode.TreeDataProvider<Item> {
     const item = new Item('Settings', vscode.TreeItemCollapsibleState.Collapsed);
     item.iconPath = new vscode.ThemeIcon('settings-gear');
     item.children = [
-      this.settingItem('Python interpreter', 'vs-code-aster.pythonExecutablePath', 'terminal'),
-      this.settingItem('Formatter', 'vs-code-aster.formatter', 'wand'),
-      this.settingItem('Run alias', 'vs-code-aster.aliasForRun', 'play'),
-      this.settingItem('Catalog path (override)', 'vs-code-aster.asterCatalogPath', 'library'),
+      this.settingItem('Python interpreter', 'code-aster-bridge.pythonExecutablePath', 'terminal'),
+      this.settingItem('Formatter', 'code-aster-bridge.formatter', 'wand'),
+      this.settingItem('Run alias', 'code-aster-bridge.aliasForRun', 'play'),
+      this.settingItem('Catalog path (override)', 'code-aster-bridge.asterCatalogPath', 'library'),
       this.settingItem(
         'Supported .comm extensions',
-        'vs-code-aster.commFileExtensions',
+        'code-aster-bridge.commFileExtensions',
         'file-code'
       ),
       this.settingItem(
         'Supported MED extensions',
-        'vs-code-aster.medFileExtensions',
+        'code-aster-bridge.medFileExtensions',
         'file-binary'
       ),
-      this.settingItem('Max run logs', 'vs-code-aster.maxRunLogs', 'history'),
+      this.settingItem('Max run logs', 'code-aster-bridge.maxRunLogs', 'history'),
     ];
     return item;
   }
@@ -763,15 +769,15 @@ export function registerSidebar(context: vscode.ExtensionContext): SidebarProvid
   provider.treeView = treeView;
   context.subscriptions.push(
     treeView,
-    vscode.commands.registerCommand('vs-code-aster.sidebar.refresh', () => provider.refresh()),
-    vscode.commands.registerCommand('vs-code-aster.commandBrowser.openDoc', (name: string) => {
+    vscode.commands.registerCommand('code-aster-bridge.sidebar.refresh', () => provider.refresh()),
+    vscode.commands.registerCommand('code-aster-bridge.commandBrowser.openDoc', (name: string) => {
       const url = `https://demo-docaster.simvia-app.fr/versions/v17/search.html?q=${encodeURIComponent(name)}`;
       void vscode.env.openExternal(vscode.Uri.parse(url));
     }),
-    vscode.commands.registerCommand('vs-code-aster.commandBrowser.search', () =>
+    vscode.commands.registerCommand('code-aster-bridge.commandBrowser.search', () =>
       runCommandSearch(provider)
     ),
-    vscode.commands.registerCommand('vs-code-aster.commandBrowser.focus', () =>
+    vscode.commands.registerCommand('code-aster-bridge.commandBrowser.focus', () =>
       provider.revealCommandBrowser()
     )
   );
@@ -796,5 +802,5 @@ async function runCommandSearch(provider: SidebarProvider): Promise<void> {
   if (!picked) {
     return;
   }
-  void vscode.commands.executeCommand('vs-code-aster.commandBrowser.openDoc', picked.label);
+  void vscode.commands.executeCommand('code-aster-bridge.commandBrowser.openDoc', picked.label);
 }

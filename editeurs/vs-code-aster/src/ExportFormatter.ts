@@ -8,7 +8,7 @@ export { formatExportContent };
 /** Whether to emit the auto header and section comments in .export files. */
 export function exportAutoComments(): boolean {
   return vscode.workspace
-    .getConfiguration('vs-code-aster')
+    .getConfiguration('code-aster-bridge')
     .get<boolean>('exportAutoComments', true);
 }
 

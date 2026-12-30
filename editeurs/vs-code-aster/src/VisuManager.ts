@@ -52,7 +52,7 @@ export const SUPPORTED_COMM_EXTENSIONS = [
  * @returns True if the file has a valid comm extension, false otherwise
  */
 function isCommFile(filePath: string): boolean {
-  const config = vscode.workspace.getConfiguration('vs-code-aster');
+  const config = vscode.workspace.getConfiguration('code-aster-bridge');
   const configuredExtensions = config.get<string[]>(
     'commFileExtensions',
     SUPPORTED_COMM_EXTENSIONS

@@ -1,5 +1,5 @@
 /**
- * Keeps `files.associations` in sync with the `vs-code-aster.medFileExtensions` setting.
+ * Keeps `files.associations` in sync with the `code-aster-bridge.medFileExtensions` setting.
  *
  * VS Code's `contributes.languages[].extensions` is static (read once from package.json at
  * load time). To let users dynamically map arbitrary extensions (e.g. `.71`, `.72`) to the
@@ -24,7 +24,7 @@ function normalizeExtension(ext: string): string | null {
 }
 
 async function syncAssociations(): Promise<void> {
-  const asterConfig = vscode.workspace.getConfiguration('vs-code-aster');
+  const asterConfig = vscode.workspace.getConfiguration('code-aster-bridge');
   const raw = asterConfig.get<string[]>(SETTING_KEY, ['.med', '.mmed', '.rmed']);
 
   const desiredPatterns = new Set(
@@ -62,7 +62,7 @@ export function activateMedLanguageSync(context: vscode.ExtensionContext): void 
   void syncAssociations();
 
   const listener = vscode.workspace.onDidChangeConfiguration((event) => {
-    if (event.affectsConfiguration(`vs-code-aster.${SETTING_KEY}`)) {
+    if (event.affectsConfiguration(`code-aster-bridge.${SETTING_KEY}`)) {
       void syncAssociations();
     }
   });

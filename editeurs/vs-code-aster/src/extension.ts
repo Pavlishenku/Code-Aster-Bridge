@@ -42,15 +42,15 @@ export async function activate(context: vscode.ExtensionContext) {
   RunAster.init(diagnosticCollection);
   context.subscriptions.push(diagnosticCollection);
 
-  const runaster = vscode.commands.registerCommand('vs-code-aster.run-aster', () => {
+  const runaster = vscode.commands.registerCommand('code-aster-bridge.run-aster', () => {
     RunAster.runCodeAster();
   });
 
-  const createExportDoc = vscode.commands.registerCommand('vs-code-aster.exportDoc', () => {
+  const createExportDoc = vscode.commands.registerCommand('code-aster-bridge.exportDoc', () => {
     ExportEditor.initExportEditor();
   });
 
-  const generateStudy = vscode.commands.registerCommand('vs-code-aster.generateStudy', () => {
+  const generateStudy = vscode.commands.registerCommand('code-aster-bridge.generateStudy', () => {
     StudyGenerator.run(context);
   });
 
@@ -92,26 +92,26 @@ export async function activate(context: vscode.ExtensionContext) {
   const sidebar = registerSidebar(context);
   context.subscriptions.push(
     // Internal (sidebar Setup row): no palette entry.
-    vscode.commands.registerCommand('vs-code-aster.installRuff', async () => {
+    vscode.commands.registerCommand('code-aster-bridge.installRuff', async () => {
       await installRuffWithProgress(context);
       sidebar.refresh();
     }),
-    vscode.commands.registerCommand('vs-code-aster.runSetup', async () => {
+    vscode.commands.registerCommand('code-aster-bridge.runSetup', async () => {
       await runSetupProbes(context, { force: true });
       sidebar.refresh();
     }),
-    vscode.commands.registerCommand('vs-code-aster.locateInstall', async () => {
+    vscode.commands.registerCommand('code-aster-bridge.locateInstall', async () => {
       await locateCodeAsterInstall();
       sidebar.refresh();
     })
   );
 
-  const createMesh = vscode.commands.registerCommand('vs-code-aster.meshViewer', () => {
+  const createMesh = vscode.commands.registerCommand('code-aster-bridge.meshViewer', () => {
     VisuManager.instance.createOrShowMeshViewer();
   });
 
   const resultsViewer = vscode.commands.registerCommand(
-    'vs-code-aster.resultsViewer',
+    'code-aster-bridge.resultsViewer',
     (uri?: vscode.Uri) => {
       const file = targetMedFile(uri);
       if (!file) {
@@ -127,17 +127,20 @@ export async function activate(context: vscode.ExtensionContext) {
   // A new interpreter (set by hand or by the setup) takes effect without a manual restart.
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('vs-code-aster.pythonExecutablePath')) {
+      if (e.affectsConfiguration('code-aster-bridge.pythonExecutablePath')) {
         void LspServer.instance.restart();
       }
     })
   );
-  const lspServer = vscode.commands.registerCommand('vs-code-aster.restartLSPServer', async () => {
-    LspServer.instance.restart();
-  });
+  const lspServer = vscode.commands.registerCommand(
+    'code-aster-bridge.restartLSPServer',
+    async () => {
+      LspServer.instance.restart();
+    }
+  );
 
   const showCatalogInfo = vscode.commands.registerCommand(
-    'vs-code-aster.showCatalogInfo',
+    'code-aster-bridge.showCatalogInfo',
     async () => {
       const info = await getCatalogInfo();
       const choice = await vscode.window.showInformationMessage(
@@ -170,7 +173,7 @@ export async function activate(context: vscode.ExtensionContext) {
   activateMedAutoDetect(context);
 
   const addToMedExtensions = vscode.commands.registerCommand(
-    'vs-code-aster.addToMedExtensions',
+    'code-aster-bridge.addToMedExtensions',
     async (resource?: vscode.Uri) => {
       const uri =
         resource instanceof vscode.Uri ? resource : vscode.window.activeTextEditor?.document.uri;

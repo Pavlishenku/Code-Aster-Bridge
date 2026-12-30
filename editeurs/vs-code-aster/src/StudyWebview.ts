@@ -66,8 +66,8 @@ export class StudyWebview {
       groups,
       groupsAvailable,
       exportAutoComments: exportAutoComments(),
-      simviaLogoUrl: this.resourceUri('media/images/simvia.svg'),
-      simviaLogoDarkUrl: this.resourceUri('media/images/simvia-white.svg'),
+      simviaLogoUrl: '',
+      simviaLogoDarkUrl: '',
       asterLogoUrl: this.resourceUri('media/images/code-aster.svg'),
       asterLogoDarkUrl: this.resourceUri('media/images/code-aster-white.svg'),
     });

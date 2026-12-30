@@ -1,13 +1,13 @@
 # Editing .export files
 
-A `.export` file tells code_aster what to run: parameters (`P` lines) and input and output files (`F` lines). VS Code Aster edits it through a form, and also highlights and formats it as text.
+A `.export` file tells code_aster what to run: parameters (`P` lines) and input and output files (`F` lines). Code Aster Bridge edits it through a form, and also highlights and formats it as text.
 
 ## Opening the form
 
 - **Existing file**: open a `.export` and click the pencil icon **Edit export file** in the editor title bar, or run **Edit export file** while it is the active editor. The form is filled from the file, its title reads "Edit an export file" and the main button is **Save**.
 - **New file**: run **Edit export file** from the Command Palette with no `.export` active, or **New export file…** in the sidebar's Quick actions. The form reads "Create a new export file", the button is **Create**, and it starts with:
-  - name `simvia`;
-  - `simvia.comm` (input, unit 1), `simvia.mmed` (input, unit 20) and `simvia.rmed` (output, unit 80);
+  - name `study`;
+  - `study.comm` (input, unit 1), `study.mmed` (input, unit 20) and `study.rmed` (output, unit 80);
   - time limit 300, memory limit 1024, 1 CPU, 1 MPI process, 1 MPI node.
 
 A new file is written in the first folder of the workspace. Type a path in the name (`subdir/run`) to put it elsewhere; missing folders are created.
@@ -27,7 +27,7 @@ A new file is written in the first folder of the workspace. Type a path in the n
 
 Everything in the last two sections is written back on save, and each file line keeps its `F` or `R` head and its `D`, `DC`, `R` or `RC` flag while its type is unchanged, so editing a file in the form loses nothing. `R` lines name directories and need no extension.
 
-**Auto comments**: writes the header and section comments on save (stored in the `vs-code-aster.exportAutoComments` setting).
+**Auto comments**: writes the header and section comments on save (stored in the `code-aster-bridge.exportAutoComments` setting).
 
 ## Checks
 
@@ -61,11 +61,10 @@ With auto comments on, a header is added on top:
 
 ```text
 # <name>.export
-# This file was generated using VS Code Aster...
-# VS Code Aster is an open-source project maintained by Simvia...
+# This file was generated using Code Aster Bridge...
 ```
 
-Untick **Auto comments** in the form, or set `vs-code-aster.exportAutoComments` to `false`, to remove the header and the section comments on the next save or format.
+Untick **Auto comments** in the form, or set `code-aster-bridge.exportAutoComments` to `false`, to remove the header and the section comments on the next save or format.
 
 ## Comments
 

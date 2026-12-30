@@ -168,13 +168,13 @@ def wxs_directories(node, path, out, indent):
 
 
 def write_wxs(dest, files, version):
-    """WiX 4 source of a per-user MSI (no administrator rights): the files go
+    """WiX 4 source of a per-user MSI: the files go
     to %LOCALAPPDATA%\\Programs\\AsterBridge, the folder is appended to the
     user PATH, a Start menu entry opens a console of the distribution. The file
     sources are relative to <dest>, given to 'wix build' by '-bindpath'. The
-    files of a per-user installation lie in the user profile, where the ICE38,
-    ICE64 and ICE91 validations expect a registry key path and a RemoveFile
-    entry per folder: build.bat suppresses these three validations."""
+    files of a per-user installation lie in the user profile, where 'wix msi
+    validate' (not run by 'wix build') would report ICE38, ICE64 and ICE91: they
+    expect a registry key path and a RemoveFile entry per folder."""
     body = []
     wxs_directories(directory_tree(files), "", body, 8)
     refs = "\n".join(f'      <ComponentRef Id="{component_id(rel)}" />' for rel in files)

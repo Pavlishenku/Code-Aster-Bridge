@@ -33,7 +33,7 @@ DOC_BASE_URL = "https://demo-docaster.simvia-app.fr/versions/v17/search.html?q={
 def _lang() -> str:
     """Very light locale detection: returns 'fr' if the environment suggests
     French, 'en' otherwise. VS Code forwards LANG/LC_ALL to the LSP process
-    (see `vs-code-aster.pythonExecutablePath` spawn env), so this is enough
+    (see `code-aster-bridge.pythonExecutablePath` spawn env), so this is enough
     to pick a UI-language without wiring LSP `initialize.locale` through
     pygls."""
     for var in ("VSCODE_NLS_CONFIG", "LC_ALL", "LC_MESSAGES", "LANG"):

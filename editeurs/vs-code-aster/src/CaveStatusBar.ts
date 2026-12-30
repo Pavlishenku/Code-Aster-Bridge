@@ -12,7 +12,7 @@ import {
 } from './CatalogResolver';
 import { LspServer } from './LspServer';
 
-const COMMAND_ID = 'vs-code-aster.selectCaveVersion';
+const COMMAND_ID = 'code-aster-bridge.selectCaveVersion';
 
 function exec(
   cmd: string,
@@ -128,10 +128,10 @@ export class CaveStatusBar {
     this.context = context;
     context.subscriptions.push(
       vscode.commands.registerCommand(COMMAND_ID, () => this.pickVersion()),
-      vscode.commands.registerCommand('vs-code-aster.installCaveVersion', () =>
+      vscode.commands.registerCommand('code-aster-bridge.installCaveVersion', () =>
         this.openInstallVersion()
       ),
-      vscode.commands.registerCommand('vs-code-aster.switchCaveVersion', (tag?: string) => {
+      vscode.commands.registerCommand('code-aster-bridge.switchCaveVersion', (tag?: string) => {
         if (typeof tag === 'string' && tag) {
           return this.switchTo(tag);
         }
@@ -190,11 +190,11 @@ export class CaveStatusBar {
       const version = readCatalogVersion(localCatalog);
       this.item.text = `$(library) ${version ?? 'local'}`;
       const settingLink = `command:workbench.action.openSettings?${encodeURIComponent(
-        JSON.stringify(['@id:vs-code-aster.asterCatalogPath'])
+        JSON.stringify(['@id:code-aster-bridge.asterCatalogPath'])
       )}`;
       const md = new vscode.MarkdownString(
         `Using the **local code_aster catalog**${version ? ` ${version}` : ''} at ` +
-          `\`${localCatalog}\` (setting \`vs-code-aster.asterCatalogPath\`).\n\n` +
+          `\`${localCatalog}\` (setting \`code-aster-bridge.asterCatalogPath\`).\n\n` +
           `Click to manage cave versions, or [change the catalog path](${settingLink}).`
       );
       md.isTrusted = true;
@@ -225,7 +225,7 @@ export class CaveStatusBar {
           `the **bundled ${bundled ?? '?'} catalog**, which is enough for ` +
           `editing but **\`cave run\` will not work** until you install and ` +
           `select a version.\n\n` +
-          `Click to install or select a version, or [run setup checks](command:vs-code-aster.runSetup).`
+          `Click to install or select a version, or [run setup checks](command:code-aster-bridge.runSetup).`
       );
       md.isTrusted = true;
       this.item.tooltip = md;

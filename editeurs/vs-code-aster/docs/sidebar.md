@@ -8,13 +8,13 @@ The groups, from top to bottom:
 
 Titled **Setup (n/5)** with the number of checks passed. It sits at the top while something is missing and moves near the bottom once everything passes.
 
-| Row | What it checks |
-| --- | --- |
-| Python | a Python 3.10 or later for the language server, with its path and version |
-| ruff (formatter) | `ruff` for `.comm` formatting (optional, never counted as a failure) |
-| Docker | Docker is installed and running |
-| cave | cave is on the `PATH` |
-| code_aster version | a code_aster version or catalog is available |
+| Row                | What it checks                                                            |
+| ------------------ | ------------------------------------------------------------------------- |
+| Python             | a Python 3.10 or later for the language server, with its path and version |
+| ruff (formatter)   | `ruff` for `.comm` formatting (optional, never counted as a failure)      |
+| Docker             | Docker is installed and running                                           |
+| cave               | cave is on the `PATH`                                                     |
+| code_aster version | a code_aster version or catalog is available                              |
 
 Each row shows its status and acts on click: it opens the `pythonExecutablePath` setting, runs **Run code_aster setup checks**, opens the version picker, or runs **Locate code_aster install (native, without cave)**, depending on the row and what is missing. With a native run alias, the Docker, cave and image rows show "not needed". See [Installation](./installation.md#3-guided-setup).
 
@@ -22,15 +22,15 @@ Each row shows its status and acts on click: it opens the `pythonExecutablePath`
 
 Always shown. The items depend on the active editor:
 
-| Item | When |
-| --- | --- |
-| Generate study from scenario (beta)… | Always ([study generator](./study-generator.md)) |
-| Edit export file / New export file… | Edit when a `.export` is active, New otherwise ([export form](./export-files.md)) |
-| Validate current study | A `.comm` or `.export` is active ([validation](./validation.md)) |
-| Run with code_aster | A `.export` is active ([running](./running.md)) |
-| Open mesh viewer | A `.comm` or a MED file is active ([mesh viewer](./mesh-viewer.md)) |
-| Restart language server | Always |
-| Show catalog info | Always ([catalogs](./versions.md#which-catalog-is-used)) |
+| Item                                 | When                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| Generate study from scenario (beta)… | Always ([study generator](./study-generator.md))                                  |
+| Edit export file / New export file…  | Edit when a `.export` is active, New otherwise ([export form](./export-files.md)) |
+| Validate current study               | A `.comm` or `.export` is active ([validation](./validation.md))                  |
+| Run with code_aster                  | A `.export` is active ([running](./running.md))                                   |
+| Open mesh viewer                     | A `.comm` or a MED file is active ([mesh viewer](./mesh-viewer.md))               |
+| Restart language server              | Always                                                                            |
+| Show catalog info                    | Always ([catalogs](./versions.md#which-catalog-is-used))                          |
 
 ## Command browser
 
@@ -58,4 +58,4 @@ Click one to open it in the Settings editor. See [Configuration](./configuration
 
 ## External
 
-Links: Star on GitHub, Rate on VS Code Marketplace, Browse code_aster website, Browse code_aster documentation, Browse code_aster examples (astest) and Visit simvia.tech.
+Links: Code Aster Bridge on GitHub, Browse code_aster website, Browse code_aster documentation, Browse code_aster examples (astest) and VS Code Aster by Simvia (original extension).

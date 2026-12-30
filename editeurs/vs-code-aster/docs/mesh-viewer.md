@@ -15,7 +15,7 @@ The first time a mesh is opened it is converted for display ("Creating .obj file
 
 ### MED files with other extensions
 
-code_aster also writes MED data under numeric extensions matching the unit, such as `.21` or `.71`. Add them to `vs-code-aster.medFileExtensions` to open them in the viewer. The extension helps:
+code_aster also writes MED data under numeric extensions matching the unit, such as `.21` or `.71`. Add them to `code-aster-bridge.medFileExtensions` to open them in the viewer. The extension helps:
 
 - When a file with an unknown extension is recognised as MED, it asks "`<file>` looks like a MED mesh file. Add .xx to the MED extensions list?" with **Add .xx and open**, **Not now** and **Don't ask for .xx**.
 - **Open as MED mesh** in the editor title bar or the explorer context menu adds the extension and opens the file.
@@ -27,22 +27,22 @@ The list is kept in sync with `files.associations`, and files with these extensi
 The sidebar lists each loaded mesh (object) with its groups, bucketed by kind (volumes, faces, edges, nodes) or in one list.
 
 - **Highlight**: click a group name. The object it belongs to fades (see Group selection transparency in the settings) so the group stands out. Click again to remove the highlight. **Clear highlighted groups** (the icon button) removes all of them.
-- **Browse with the arrow keys**: after clicking a group, `↑` and `↓` turn it off and highlight the previous or next group of the list, in the order shown (search and filters included). Turn this off with **Arrow keys move between groups** in the Groups tab of the settings, or `vs-code-aster.viewer.groupArrowKeys`.
+- **Browse with the arrow keys**: after clicking a group, `↑` and `↓` turn it off and highlight the previous or next group of the list, in the order shown (search and filters included). Turn this off with **Arrow keys move between groups** in the Groups tab of the settings, or `code-aster-bridge.viewer.groupArrowKeys`.
 - **From the `.comm`**: select a group name in the editor to highlight it. Selecting a mesh name shows that object alone.
 - **Search groups…**: filters the list as you type (case-insensitive).
 - **Select groups to show in sidebar**: opens the "Sidebar groups" popup to choose which groups are listed (**Show all**, **Hide all**, **Reset**).
-- **Hide/show mesh**: the eye button of an object. Hidden objects stay visible as a ghost when `vs-code-aster.viewer.hiddenObjectOpacity` is above 0. Right-click it for **Hide all other objects**.
+- **Hide/show mesh**: the eye button of an object. Hidden objects stay visible as a ghost when `code-aster-bridge.viewer.hiddenObjectOpacity` is above 0. Right-click it for **Hide all other objects**.
 - A counter shows the real element and node counts of the mesh.
 
 ## Camera
 
-| Action | Control |
-| --- | --- |
-| Rotate | Left drag |
-| Roll around the view direction | `Ctrl` or `Alt` + left drag |
-| Pan | `Shift` + left drag |
-| Zoom | Mouse wheel, or `Shift` + `Ctrl`/`Alt` + left drag |
-| Align with an axis | The `X`, `Y` and `Z` buttons at the bottom of the sidebar |
+| Action                         | Control                                                   |
+| ------------------------------ | --------------------------------------------------------- |
+| Rotate                         | Left drag                                                 |
+| Roll around the view direction | `Ctrl` or `Alt` + left drag                               |
+| Pan                            | `Shift` + left drag                                       |
+| Zoom                           | Mouse wheel, or `Shift` + `Ctrl`/`Alt` + left drag        |
+| Align with an axis             | The `X`, `Y` and `Z` buttons at the bottom of the sidebar |
 
 The zoom widget has presets (0.5× to 10×) and **Reset zoom**. An orientation widget shows the axes in the corner.
 
@@ -65,7 +65,7 @@ The settings popup has four tabs, each with its own reset, and **Reset defaults*
 - **Visibility**: opacity of hidden objects, transparency of an object when one of its groups is highlighted.
 - **Toolbar**: default state of the bounding box, wireframe and auto-rotate, default speed and direction.
 
-Every change is saved to the matching `vs-code-aster.viewer.*` setting in your user settings (see [Configuration](./configuration.md)). The **Help** popup summarises the controls (Camera, Toolbar, Objects, Groups, Files, About).
+Every change is saved to the matching `code-aster-bridge.viewer.*` setting in your user settings (see [Configuration](./configuration.md)). The **Help** popup summarises the controls (Camera, Toolbar, Objects, Groups, Files, About).
 
 ## Files the viewer writes
 

@@ -24,7 +24,7 @@ import { WebviewVisu } from './WebviewVisu';
 export const STATIC_MED_EXTS = new Set(['.med', '.mmed', '.rmed']);
 
 export class MedEditorProvider implements vscode.CustomReadonlyEditorProvider<vscode.CustomDocument> {
-  public static readonly viewType = 'vs-code-aster.medViewer';
+  public static readonly viewType = 'code-aster-bridge.medViewer';
 
   /** Active standalone viewers, keyed by the MED file's fsPath. */
   private activeViewers: Map<string, WebviewVisu> = new Map();

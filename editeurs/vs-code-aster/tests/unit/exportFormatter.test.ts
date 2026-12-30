@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { formatExportContent } from '../../src/ExportFormatter';
 
-const STATIC_HEADER = '# This file was generated using VS Code Aster';
+const STATIC_HEADER = '# This file was generated using Code Aster Bridge';
 
 describe('formatExportContent', () => {
   it('emits only the static header for empty input', () => {

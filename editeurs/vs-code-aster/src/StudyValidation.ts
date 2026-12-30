@@ -275,8 +275,8 @@ function buildInitMessage(
     report,
     commName: path.basename(study.commUri.fsPath),
     exportName: study.exportUri ? path.basename(study.exportUri.fsPath) : '',
-    simviaLogoUrl: resourceUri(panel, 'media/images/simvia.svg'),
-    simviaLogoDarkUrl: resourceUri(panel, 'media/images/simvia-white.svg'),
+    simviaLogoUrl: '',
+    simviaLogoDarkUrl: '',
     asterLogoUrl: resourceUri(panel, 'media/images/code-aster.svg'),
     asterLogoDarkUrl: resourceUri(panel, 'media/images/code-aster-white.svg'),
   };
@@ -292,7 +292,7 @@ function showReport(report: ValidationReport, study: ResolvedStudy, reveal = tru
   if (!reportPanel) {
     webviewReady = false;
     reportPanel = vscode.window.createWebviewPanel(
-      'vs-code-aster.validationReport',
+      'code-aster-bridge.validationReport',
       'Study validation',
       vscode.ViewColumn.Beside,
       {
@@ -457,7 +457,7 @@ async function runValidation(): Promise<void> {
 
 export function registerStudyValidation(context: vscode.ExtensionContext): vscode.Disposable {
   extensionUri = context.extensionUri;
-  const disposable = vscode.commands.registerCommand('vs-code-aster.validateStudy', () =>
+  const disposable = vscode.commands.registerCommand('code-aster-bridge.validateStudy', () =>
     runValidation()
   );
   context.subscriptions.push(disposable);

@@ -36,16 +36,16 @@ Typing `(` after a command shows the keywords it takes.
 
 The file is checked when it opens and again 200 ms after each change. Problems have the source `code_aster`:
 
-| Code | Severity | What it means |
-| --- | --- | --- |
-| `unknown-command` | Error | The command is not in the catalog |
-| `unknown-kwarg` | Error | The keyword does not exist for this command |
-| `value-not-in-into` | Error | The value is not one of the allowed values |
-| `required-missing` | Error | A required keyword is missing |
-| `rule-violation` | Error | A catalog rule is broken (for example two exclusive keywords) |
-| `undefined-variable` | Error | A concept is used but never defined |
-| `type-mismatch` | Warning | The concept passed has the wrong type for the keyword |
-| `deprecated` | Information | The command is deprecated |
+| Code                 | Severity    | What it means                                                 |
+| -------------------- | ----------- | ------------------------------------------------------------- |
+| `unknown-command`    | Error       | The command is not in the catalog                             |
+| `unknown-kwarg`      | Error       | The keyword does not exist for this command                   |
+| `value-not-in-into`  | Error       | The value is not one of the allowed values                    |
+| `required-missing`   | Error       | A required keyword is missing                                 |
+| `rule-violation`     | Error       | A catalog rule is broken (for example two exclusive keywords) |
+| `undefined-variable` | Error       | A concept is used but never defined                           |
+| `type-mismatch`      | Warning     | The concept passed has the wrong type for the keyword         |
+| `deprecated`         | Information | The command is deprecated                                     |
 
 Unknown names come with "did you mean" suggestions (the three closest names).
 
@@ -69,7 +69,7 @@ Three quick fixes are offered from the light bulb (up to six candidates each, th
 python -m ruff format --config format.quote-style="preserve" --line-length=100 --extension comm:python --stdin-filename <file> -
 ```
 
-The interpreter is the one of `vs-code-aster.pythonExecutablePath`. Set `vs-code-aster.formatter` to `off` to disable formatting, or to another command that reads the file on stdin and writes the result on stdout (it is split on spaces and run without a shell). Formatter messages go to the `code_aster: Formatter` output channel.
+The interpreter is the one of `code-aster-bridge.pythonExecutablePath`. Set `code-aster-bridge.formatter` to `off` to disable formatting, or to another command that reads the file on stdin and writes the result on stdout (it is split on spaces and run without a shell). Formatter messages go to the `code_aster: Formatter` output channel.
 
 ## Comments
 

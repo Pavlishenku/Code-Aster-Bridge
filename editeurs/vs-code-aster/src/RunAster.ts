@@ -51,7 +51,7 @@ export class RunAster {
       return;
     }
 
-    const config = vscode.workspace.getConfiguration('vs-code-aster');
+    const config = vscode.workspace.getConfiguration('code-aster-bridge');
     const alias = config.get<string>('aliasForRun', 'cave run');
 
     // TO DO : find a way to check alias that is compatible everywhere
@@ -164,7 +164,7 @@ export class RunAster {
       } else if (selection === 'Edit Alias') {
         vscode.commands.executeCommand(
           'workbench.action.openSettings',
-          'vs-code-aster.aliasForRun'
+          'code-aster-bridge.aliasForRun'
         );
       }
     } else {
@@ -175,7 +175,7 @@ export class RunAster {
       if (selection === 'Edit Alias') {
         vscode.commands.executeCommand(
           'workbench.action.openSettings',
-          'vs-code-aster.aliasForRun'
+          'code-aster-bridge.aliasForRun'
         );
       }
     }

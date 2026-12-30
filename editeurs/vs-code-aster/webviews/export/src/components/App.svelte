@@ -39,7 +39,7 @@
   const OPTIONAL_PARAMS = new Set(['max_base', 'testlist', 'expected_diag']);
 
   let formData = $state<FormData>({
-    name: 'simvia',
+    name: 'study',
     parameters: {
       time_limit: '300',
       memory_limit: '1024',
@@ -115,7 +115,7 @@
   let asterLogoDarkUrl = $state('');
   let mode = $state<'create' | 'edit'>('create');
   let originalName = $state('');
-  // Mirrors the vs-code-aster.exportAutoComments setting.
+  // Mirrors the code-aster-bridge.exportAutoComments setting.
   let autoComments = $state(true);
 
   function setAutoComments(value: boolean) {
@@ -392,19 +392,19 @@
       formData.inputFiles.push({
         id: newRowId(),
         type: 'comm',
-        name: 'simvia.comm',
+        name: 'study.comm',
         unit: DEFAULT_UNITS.comm,
       });
       formData.inputFiles.push({
         id: newRowId(),
         type: 'mmed',
-        name: 'simvia.mmed',
+        name: 'study.mmed',
         unit: DEFAULT_UNITS.mmed,
       });
       formData.outputFiles.push({
         id: newRowId(),
         type: 'rmed',
-        name: 'simvia.rmed',
+        name: 'study.rmed',
         unit: DEFAULT_UNITS.rmed,
       });
     }

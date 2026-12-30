@@ -96,7 +96,7 @@
   }
 
   function handleNameQuery(value: string) {
-    // Suggestions are full filenames ("simvia.comm"); if a dot is present,
+    // Suggestions are full filenames ("study.comm"); if a dot is present,
     // split it so the two fields stay coherent.
     const { base, ext } = splitName(value);
     if (ext) {

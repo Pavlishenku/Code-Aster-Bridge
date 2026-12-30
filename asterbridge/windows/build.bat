@@ -201,7 +201,7 @@ if errorlevel 1 (
   echo WiX is not installed: "dotnet tool install --global wix" to build the MSI
   exit /b 0
 )
-wix build -arch x64 -sice ICE38 -sice ICE64 -sice ICE91 -bindpath "%DIST%" -out "%DIST%.msi" "%DIST%.wxs"
+wix build -arch x64 -bindpath "%DIST%" -out "%DIST%.msi" "%DIST%.wxs"
 if errorlevel 1 exit /b 1
 exit /b 0
 

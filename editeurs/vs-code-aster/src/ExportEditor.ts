@@ -67,7 +67,7 @@ function matchesExportType(filename: string, type: string): boolean {
       return true;
     }
     const configured = vscode.workspace
-      .getConfiguration('vs-code-aster')
+      .getConfiguration('code-aster-bridge')
       .get<string[]>('medFileExtensions', ['.med', '.mmed', '.rmed']);
     return configured.some((e) => e.toLowerCase() === ext);
   }
@@ -190,8 +190,8 @@ export class ExportEditor<TResult> implements vscode.Disposable {
       mode: isEditing ? 'edit' : 'create',
       originalName: baseName,
       autoComments: exportAutoComments(),
-      simviaLogoUrl: this.resourceUri('media/images/simvia.svg'),
-      simviaLogoDarkUrl: this.resourceUri('media/images/simvia-white.svg'),
+      simviaLogoUrl: '',
+      simviaLogoDarkUrl: '',
       asterLogoUrl: this.resourceUri('media/images/code-aster.svg'),
       asterLogoDarkUrl: this.resourceUri('media/images/code-aster-white.svg'),
     });
@@ -254,7 +254,7 @@ export class ExportEditor<TResult> implements vscode.Disposable {
         this.panel.dispose();
       } else if (message.command === 'setAutoComments') {
         void vscode.workspace
-          .getConfiguration('vs-code-aster')
+          .getConfiguration('code-aster-bridge')
           .update('exportAutoComments', !!message.value, vscode.ConfigurationTarget.Global);
       } else if (message.command === 'autocomplete') {
         const suggestions = this.getMatchingFiles(message.value, message.type);

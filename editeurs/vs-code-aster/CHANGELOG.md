@@ -1,11 +1,20 @@
 # Changelog
 
-All notable changes to the **VS Code Aster** extension will be documented in this file.
+Code Aster Bridge is a modified version of **VS Code Aster** by Simvia. The changes made here are
+under Unreleased; the versions below are those of the original extension.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- **Results viewer** for `.rmed` files: deformed shape, modes, beam diagrams, isovalues on plates, reactions, envelopes, influence lines, combinations, image and report export.
+
+### Changed
+
+- **New name and identifier**: the extension is now `anas-hafid.code-aster-bridge`, with its own commands and settings (`code-aster-bridge.*`), so that it does not conflict with the original. Settings made under `vs-code-aster.*` have to be entered again.
 
 ## [1.15.1] - 2026-12-02
 

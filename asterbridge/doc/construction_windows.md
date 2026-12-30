@@ -1,22 +1,15 @@
-# Construire AsterBridge sous Windows 11 sans droits d'administrateur
+# Construire AsterBridge sous Windows 11
 
-Tout s'installe dans des dossiers de l'utilisateur, sans élévation. La
-procédure reprend la chaîne décrite dans
-[`portage_windows.md`](portage_windows.md) ; seul Visual Studio Build Tools,
-dont l'installation demande par défaut un administrateur, est remplacé par une copie portable.
-
-> **État : essayée sous Wine, pas encore sur une machine Windows.** L'étape 3,
-> l'activation, la construction et l'archive y ont fonctionné le 30 décembre
-> 2026 ([détail](portage_windows.md#vérifié-sous-wine)) ; les étapes 1, 2, le
-> `git worktree` de l'étape 5 et le MSI n'ont pas été essayés.
+Tout s'installe dans des dossiers de l'utilisateur. La procédure reprend la
+chaîne décrite dans [`portage_windows.md`](portage_windows.md) ; seul Visual
+Studio Build Tools y est remplacé par une copie portable.
 
 ## Prérequis
 
 - Windows 11 64 bits, un dossier où l'utilisateur peut écrire, à chemin court
   et sans espace : `C:\ab` ci-dessous (à défaut `%USERPROFILE%\ab`). Le chemin
   court évite la limite de 260 caractères sans modifier le registre.
-- Espace disque : environ 10 Go (estimation à partir des dossiers mesurés sous
-  Wine), 20 Go par prudence.
+- Espace disque : prévoir 20 Go.
 - Accès à `github.com`, `conda.anaconda.org` et aux serveurs de Microsoft.
 - Aucune règle d'entreprise (AppLocker, WDAC) n'interdisant les exécutables
   hors de `Program Files` : cette interdiction ne se contourne pas, il faut

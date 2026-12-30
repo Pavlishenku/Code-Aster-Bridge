@@ -93,7 +93,7 @@ export function readCatalogVersion(cataParentDir: string): string | null {
  */
 export function getUserCatalogPath(): string | null {
   const userSetting = vscode.workspace
-    .getConfiguration('vs-code-aster')
+    .getConfiguration('code-aster-bridge')
     .get<string>('asterCatalogPath', '')
     .trim();
   return userSetting && fs.existsSync(path.join(userSetting, 'Cata')) ? userSetting : null;
@@ -233,7 +233,7 @@ export async function resolveCatalogPath(): Promise<ResolvedCatalog> {
   log('resolveCatalogPath(): start');
 
   const userSetting = vscode.workspace
-    .getConfiguration('vs-code-aster')
+    .getConfiguration('code-aster-bridge')
     .get<string>('asterCatalogPath', '')
     .trim();
   if (userSetting) {

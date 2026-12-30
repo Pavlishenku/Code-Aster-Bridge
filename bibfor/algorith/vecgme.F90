@@ -184,7 +184,9 @@ subroutine vecgme(stop, &
     do iLoad = 1, nbLoad
         coefVale = 1.d0
         if (hasLoadFunc) then
-            if (listLoadFunc(iLoad) .ne. ' ') then
+! --------- The load of the contact has a temporary unit function (nmdoct), already deleted when
+!           the forces are computed after STAT_NON_LINE (CALC_CHAMP)
+            if (listLoadFunc(iLoad) .ne. ' ' .and. listLoadFunc(iLoad) .ne. '&&NMDOCT') then
                 call fointe('F ', listLoadFunc(iLoad), 1, ['INST'], [timeCurr], coefVale, iret)
             end if
         end if

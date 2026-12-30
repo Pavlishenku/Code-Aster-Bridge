@@ -118,6 +118,25 @@ def relocate(path, prefix):
         f.write(new)
 
 
+def relocate_qt(dest):
+    """Write qt6.conf with relative paths: conda writes those of the build environment, and
+    Qt does not start without its "platforms" plugins (frozen on a message box)."""
+    for folder, up in (("", "."), (osp.join("Library", "bin"), "../..")):
+        path = osp.join(dest, folder, "qt6.conf")
+        if not osp.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            lines = [line.rstrip() for line in f]
+        entry = re.compile(r"Prefix\s*=\s*(.*)")
+        prefix = next(m.group(1) for m in map(entry.match, lines) if m)
+        lines = [
+            f"Prefix = {up}" if entry.match(line) else line.replace(prefix + "/", "")
+            for line in lines
+        ]
+        with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+            f.write("\n".join(lines) + "\n")
+
+
 def gather_licenses(runtime, source_license, dest):
     """Copy the licence texts of the conda packages of the runtime environment
     into <dest>/licenses, with those of code_aster, and write their index."""
@@ -235,6 +254,7 @@ def assemble(prefix, before, runtime, dest, version):
     for rel in files:
         if prefix_reference(osp.join(dest, rel), prefix):
             print("warning: the build prefix is written in", rel)
+    relocate_qt(dest)
 
     root = osp.dirname(osp.dirname(osp.dirname(osp.dirname(osp.abspath(__file__)))))
     gather_licenses(runtime, osp.join(root, "LICENSE"), dest)

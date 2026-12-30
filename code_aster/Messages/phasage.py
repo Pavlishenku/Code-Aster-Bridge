@@ -129,4 +129,15 @@ maillage, ne permet pas la naissance d'un élément dans une position tournée.
 Conseil : utilisez la modélisation COQUE_3D.
 """
     ),
+    17: _(
+        """
+Deux phases portent le même nom %(k1)s : ACTIVER et BLOQUER désignent les phases par
+leur nom, qui doit être unique.
+"""
+    ),
+    18: _(
+        """
+La phase %(k2)s, donnée dans %(k1)s, n'est pas définie dans PHASE.
+"""
+    ),
 }

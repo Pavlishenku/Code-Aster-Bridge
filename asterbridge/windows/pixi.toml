@@ -51,6 +51,8 @@ libboost-devel = "*"
 libxml2-devel = "*"
 # developer tools
 cmake = "<4"
+# CREA_LIB_MFRONT builds the library with cmake and ninja
+ninja = "*"
 setuptools = "*"
 pytest = "*"
 pandas = "*"

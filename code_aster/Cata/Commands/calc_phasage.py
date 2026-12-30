@@ -54,35 +54,8 @@ CALC_PHASAGE = MACRO(
         # steps of the phase: NOMBRE equal steps, or the instants of LIST_INST in the phase
         NOMBRE=SIMP(statut="f", typ="I", defaut=1, val_min=1),
         LIST_INST=SIMP(statut="f", typ=listr8_sdaster),
-        # elements built in the phase (born without stress where their nodes are)
-        ACTIVER=FACT(
-            statut="f",
-            max="**",
-            GROUP_MA=SIMP(statut="o", typ=grma, validators=NoRepeat(), max="**"),
-            MODELISATION=SIMP(statut="o", typ="TXM"),
-            # age of the material at the activation (BETON_FLUA_VIEIL): origin of its ages
-            AGE=SIMP(statut="f", typ="R"),
-            # position of the new nodes at the birth: where the design puts them, or on
-            # the tangent of the structure at the node they are attached to
-            POSE=SIMP(statut="f", typ="TXM", defaut="PROJET", into=("PROJET", "TANGENTE")),
-        ),
         # elements removed in the phase (their forces are released into the structure)
         DESACTIVER=SIMP(statut="f", typ=grma, validators=NoRepeat(), max="**"),
-        # supports added in the phase: the components given are blocked from the phase on,
-        # their value being the displacement imposed during the phase (0: held where they are)
-        BLOQUER=FACT(
-            statut="f",
-            max="**",
-            GROUP_NO=SIMP(statut="o", typ=grno, validators=NoRepeat(), max="**"),
-            regles=(AU_MOINS_UN("DX", "DY", "DZ", "DRX", "DRY", "DRZ", "GRX"),),
-            DX=SIMP(statut="f", typ="R"),
-            DY=SIMP(statut="f", typ="R"),
-            DZ=SIMP(statut="f", typ="R"),
-            DRX=SIMP(statut="f", typ="R"),
-            DRY=SIMP(statut="f", typ="R"),
-            DRZ=SIMP(statut="f", typ="R"),
-            GRX=SIMP(statut="f", typ="R"),
-        ),
         # supports removed in the phase, named by the GROUP_NO of their BLOQUER
         LIBERER=SIMP(statut="f", typ=grno, validators=NoRepeat(), max="**"),
         # loads of the complete model applied from the phase on, and loads removed
@@ -94,6 +67,37 @@ CALC_PHASAGE = MACRO(
         # tendons grouted at the start of the phase: bonded to the concrete from then on,
         # with the tension reached and the behaviour given to their cells
         INJECTION=SIMP(statut="f", typ=cabl_precont, validators=NoRepeat(), max="**"),
+    ),
+    # elements built in a phase (born without stress where their nodes are)
+    ACTIVER=FACT(
+        statut="f",
+        max="**",
+        # name of the phase (PHASE/NOM)
+        PHASE=SIMP(statut="o", typ="TXM"),
+        GROUP_MA=SIMP(statut="o", typ=grma, validators=NoRepeat(), max="**"),
+        MODELISATION=SIMP(statut="o", typ="TXM"),
+        # age of the material at the activation (BETON_FLUA_VIEIL): origin of its ages
+        AGE=SIMP(statut="f", typ="R"),
+        # position of the new nodes at the birth: where the design puts them, or on
+        # the tangent of the structure at the node they are attached to
+        POSE=SIMP(statut="f", typ="TXM", defaut="PROJET", into=("PROJET", "TANGENTE")),
+    ),
+    # supports added in a phase: the components given are blocked from the phase on,
+    # their value being the displacement imposed during the phase (0: held where they are)
+    BLOQUER=FACT(
+        statut="f",
+        max="**",
+        # name of the phase (PHASE/NOM)
+        PHASE=SIMP(statut="o", typ="TXM"),
+        GROUP_NO=SIMP(statut="o", typ=grno, validators=NoRepeat(), max="**"),
+        regles=(AU_MOINS_UN("DX", "DY", "DZ", "DRX", "DRY", "DRZ", "GRX"),),
+        DX=SIMP(statut="f", typ="R"),
+        DY=SIMP(statut="f", typ="R"),
+        DZ=SIMP(statut="f", typ="R"),
+        DRX=SIMP(statut="f", typ="R"),
+        DRY=SIMP(statut="f", typ="R"),
+        DRZ=SIMP(statut="f", typ="R"),
+        GRX=SIMP(statut="f", typ="R"),
     ),
     # fabrication camber: opposite of the displacement of each node from its pose
     CONTRE_FLECHE=FACT(

@@ -873,10 +873,33 @@ class Phasing:
             self.result = CREA_RESU(reuse=self.result, RESULTAT=self.result, **kwargs)
 
 
+def phases_with_changes(args):
+    """Phases of the command, each with its occurrences of ACTIVER and BLOQUER.
+
+    Arguments:
+        args (dict): Keywords of the command.
+
+    Returns:
+        list[dict]: Keywords of the phases, in their order.
+    """
+    phases = [dict(phase) for phase in force_list(args["PHASE"])]
+    by_name = {}
+    for phase in phases:
+        if phase["NOM"] in by_name:
+            UTMESS("F", "PHASAGE_17", valk=phase["NOM"])
+        by_name[phase["NOM"]] = phase
+    for keyword in ("ACTIVER", "BLOQUER"):
+        for occ in force_list(args.get(keyword) or []):
+            if occ["PHASE"] not in by_name:
+                UTMESS("F", "PHASAGE_18", valk=(keyword, occ["PHASE"]))
+            by_name[occ["PHASE"]].setdefault(keyword, []).append(occ)
+    return phases
+
+
 def calc_phasage_ops(self, **args):
     """Execute the command."""
     phasing = Phasing(args)
-    for phase in force_list(args["PHASE"]):
+    for phase in phases_with_changes(args):
         phasing.solve(phase)
     if args.get("CONTRE_FLECHE"):
         occ = force_list(args["CONTRE_FLECHE"])[0]

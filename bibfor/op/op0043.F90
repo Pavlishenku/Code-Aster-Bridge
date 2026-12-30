@@ -234,9 +234,16 @@ subroutine op0043()
     if (expr .eq. '6.10a_b') call getvr8(' ', 'XI', scal=xi, nbret=nbret)
     call getvtx(' ', 'FORMAT', scal=fmt, nbret=nbret)
     call getvtx(' ', 'SITUATION', nbval=0, nbret=nsit)
-    nsit = -nsit
-    allocate (sits(nsit))
-    call getvtx(' ', 'SITUATION', nbval=nsit, vect=sits, nbret=nbret)
+    if (nsit .eq. 0) then
+        nsit = 4
+        allocate (sits(nsit))
+        sits = [character(len=24) :: 'ELU_FONDAMENTAL', 'ELS_CARACTERISTIQUE', &
+                'ELS_FREQUENT', 'ELS_QUASI_PERMANENT']
+    else
+        nsit = -nsit
+        allocate (sits(nsit))
+        call getvtx(' ', 'SITUATION', nbval=nsit, vect=sits, nbret=nbret)
+    end if
 !
     nk = 0
     allocate (comb(0), csit(0), c1(ncas, 0), c2(ncas, 0), cmin(ncas), cmax(ncas))

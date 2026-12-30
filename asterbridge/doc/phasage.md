@@ -120,29 +120,35 @@ RESU = CALC_PHASAGE(
     CARA_ELEM=CA,
     INST_INIT=0.0,
     PHASE=(
-        _F(NOM="VOUSSOIR1", INST=1.0,
-           ACTIVER=_F(GROUP_MA="S1", MODELISATION="POU_D_E"),
-           BLOQUER=_F(GROUP_NO="PILE", DX=0.0, DY=0.0, DZ=0.0,
-                      DRX=0.0, DRY=0.0, DRZ=0.0),
-           CHARGE=PP1),
-        _F(NOM="CLAVAGE", INST=2.0,
-           ACTIVER=_F(GROUP_MA="CLE", MODELISATION="POU_D_E")),
+        _F(NOM="VOUSSOIR1", INST=1.0, CHARGE=PP1),
+        _F(NOM="CLAVAGE", INST=2.0),
         _F(NOM="DECINTREMENT", INST=3.0, LIBERER="CINTRE"),
-        _F(NOM="VERINAGE", INST=4.0, NOMBRE=2,
-           BLOQUER=_F(GROUP_NO="CULEE", DZ=0.02)),
+        _F(NOM="VERINAGE", INST=4.0, NOMBRE=2),
         _F(NOM="SUPERSTRUCTURE", INST=5.0, CHARGE=SUP, RETIRER=CHANTIER),
+    ),
+    ACTIVER=(
+        _F(PHASE="VOUSSOIR1", GROUP_MA="S1", MODELISATION="POU_D_E"),
+        _F(PHASE="CLAVAGE", GROUP_MA="CLE", MODELISATION="POU_D_E"),
+    ),
+    BLOQUER=(
+        _F(PHASE="VOUSSOIR1", GROUP_NO="PILE", DX=0.0, DY=0.0, DZ=0.0,
+           DRX=0.0, DRY=0.0, DRZ=0.0),
+        _F(PHASE="VERINAGE", GROUP_NO="CULEE", DZ=0.02),
     ),
 )
 ```
+
+`PHASE` décrit les phases dans l'ordre ; `ACTIVER` et `BLOQUER`, au même niveau,
+désignent la leur par son nom (`PHASE="CLAVAGE"`), qui doit être unique.
 
 | Mot-clé | Rôle |
 |---|---|
 | `NOM`, `INST` | nom de la phase et instant de sa fin (croissant) |
 | `NOMBRE` | nombre de pas égaux de la phase (défaut 1) |
 | `LIST_INST` | instants de calcul de la phase (ceux compris dans la phase), à la place de `NOMBRE` |
-| `ACTIVER` | groupes de mailles activés, avec leur modélisation, leur pose `POSE` (`PROJET` ou `TANGENTE`) et, pour `BETON_FLUA_VIEIL`, leur âge `AGE` |
+| `ACTIVER` | groupes de mailles activés à la phase `PHASE`, avec leur modélisation, leur pose `POSE` (`PROJET` ou `TANGENTE`) et, pour `BETON_FLUA_VIEIL`, leur âge `AGE` |
 | `DESACTIVER` | groupes de mailles retirés |
-| `BLOQUER` | appuis posés : composantes et valeur imposée pendant la phase |
+| `BLOQUER` | appuis posés à la phase `PHASE` : composantes et valeur imposée pendant la phase |
 | `LIBERER` | groupes de nœuds dont l'appui est retiré |
 | `CHARGE`, `RETIRER` | charges ajoutées, charges retirées |
 | `MISE_EN_TENSION` | câbles (`DEFI_CABLE_BP`) mis en tension pendant la phase ; leurs mailles sont activées en `BARRE` |
@@ -179,12 +185,13 @@ RESU = CALC_PHASAGE(
     COMPORTEMENT=(_F(RELATION="MULTIFIBRE", GROUP_MA="TABLIER"),
                   _F(RELATION="RELAX_EC2", GROUP_MA="C1")),
     PHASE=(
-        _F(NOM="BETON", INST=27.0,
-           ACTIVER=_F(GROUP_MA="TABLIER", MODELISATION="POU_D_EM"), ...),
+        _F(NOM="BETON", INST=27.0, CHARGE=PP),
         _F(NOM="TENSION", INST=28.0, MISE_EN_TENSION=CAB1),
         _F(NOM="SUPERSTRUCTURE", INST=40.0, CHARGE=SUP),
         _F(NOM="INJECTION", INST=10000.0, INJECTION=CAB1, LIST_INST=LT),
     ),
+    ACTIVER=_F(PHASE="BETON", GROUP_MA="TABLIER", MODELISATION="POU_D_EM"),
+    BLOQUER=...,
 )
 ```
 
@@ -195,14 +202,17 @@ fabrication à la fin des travaux :
 RESU = CALC_PHASAGE(
     MODELE=MO, CHAM_MATER=CM, CARA_ELEM=CA,
     PHASE=(
-        _F(NOM="V1", INST=1.0, ACTIVER=_F(GROUP_MA="V1", MODELISATION="POU_D_E"),
-           BLOQUER=_F(GROUP_NO="PILE", DX=0.0, DY=0.0, DZ=0.0,
-                      DRX=0.0, DRY=0.0, DRZ=0.0), CHARGE=PP1),
-        _F(NOM="V2", INST=2.0, CHARGE=PP2,
-           ACTIVER=_F(GROUP_MA="V2", MODELISATION="POU_D_E", POSE="TANGENTE")),
-        _F(NOM="V3", INST=3.0, CHARGE=PP3,
-           ACTIVER=_F(GROUP_MA="V3", MODELISATION="POU_D_E", POSE="TANGENTE")),
+        _F(NOM="V1", INST=1.0, CHARGE=PP1),
+        _F(NOM="V2", INST=2.0, CHARGE=PP2),
+        _F(NOM="V3", INST=3.0, CHARGE=PP3),
     ),
+    ACTIVER=(
+        _F(PHASE="V1", GROUP_MA="V1", MODELISATION="POU_D_E"),
+        _F(PHASE="V2", GROUP_MA="V2", MODELISATION="POU_D_E", POSE="TANGENTE"),
+        _F(PHASE="V3", GROUP_MA="V3", MODELISATION="POU_D_E", POSE="TANGENTE"),
+    ),
+    BLOQUER=_F(PHASE="V1", GROUP_NO="PILE", DX=0.0, DY=0.0, DZ=0.0,
+               DRX=0.0, DRY=0.0, DRZ=0.0),
     CONTRE_FLECHE=_F(TABLE=CO("CF")),
 )
 ```
@@ -214,13 +224,16 @@ RESU = CALC_PHASAGE(
     MODELE=MO, CHAM_MATER=CM, CARA_ELEM=CA,
     COMPORTEMENT=_F(RELATION="MULTIFIBRE"),
     PHASE=(
-        _F(NOM="TRAVEE1", INST=1.0,
-           ACTIVER=_F(GROUP_MA="T1", MODELISATION="POU_D_EM", AGE=3.0), ...),
-        _F(NOM="TRAVEE2", INST=29.0,
-           ACTIVER=_F(GROUP_MA="T2", MODELISATION="POU_D_EM", AGE=3.0), ...),
+        _F(NOM="TRAVEE1", INST=1.0, CHARGE=PP1),
+        _F(NOM="TRAVEE2", INST=29.0, CHARGE=PP2),
         _F(NOM="SERVICE", INST=10000.0,
            LIST_INST=DEFI_LIST_REEL(VALE=[29.0 * 1.2 ** k for k in range(1, 30)])),
     ),
+    ACTIVER=(
+        _F(PHASE="TRAVEE1", GROUP_MA="T1", MODELISATION="POU_D_EM", AGE=3.0),
+        _F(PHASE="TRAVEE2", GROUP_MA="T2", MODELISATION="POU_D_EM", AGE=3.0),
+    ),
+    BLOQUER=...,
 )
 ```
 

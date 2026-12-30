@@ -89,6 +89,7 @@ CALC_COMB_EUROCODE = OPER(
         fr=tr("Actions variables qui ne se combinent pas entre elles"),
         NOM_ACTION=SIMP(statut="o", typ="TXM", min=2, max="**", validators=NoRepeat()),
     ),
+    # default (set by the operator): ELU_FONDAMENTAL and the three ELS
     SITUATION=SIMP(
         statut="f",
         typ="TXM",
@@ -104,7 +105,6 @@ CALC_COMB_EUROCODE = OPER(
             "ELS_FREQUENT",
             "ELS_QUASI_PERMANENT",
         ),
-        defaut=("ELU_FONDAMENTAL", "ELS_CARACTERISTIQUE", "ELS_FREQUENT", "ELS_QUASI_PERMANENT"),
     ),
     EXPRESSION=SIMP(statut="f", typ="TXM", into=("6.10", "6.10a_b"), defaut="6.10"),
     b_xi=BLOC(

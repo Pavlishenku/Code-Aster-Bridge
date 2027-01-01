@@ -1,0 +1,19 @@
+DEBUT(CODE="OUI")
+# local axes of beams with no ORIENTATION: one element per direction, written by
+# IMPR_CONCEPT(REPERE_LOCAL='ELNO') for comparison with the viewer's default axes
+pts = [(0, 0, 0), (3, 0, 0), (0, 2, 0), (3, 0, 4), (2, -1, 2), (0, 0, 5), (-1, -2, -0.5),
+       (-4, 1, 0), (1e-3, 0, 6)]
+lines = ["TITRE", "AXES", "FINSF", "COOR_3D"]
+lines += ["N%d %r %r %r" % ((k + 1,) + tuple(float(c) for c in p)) for k, p in enumerate(pts)]
+lines += ["FINSF", "SEG2"]
+# along X, along Y, inclined in XZ, skew, vertical up, skew downwards, along -X,
+# vertical down (N6 -> N1), nearly vertical
+seg = [(1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (6, 1), (1, 9)]
+lines += ["M%d N%d N%d" % (k + 1, a, b) for k, (a, b) in enumerate(seg)]
+lines += ["FINSF", "GROUP_MA", "TOUT", ] + ["M%d" % (k + 1) for k in range(len(seg))] + ["FINSF", "FIN"]
+open("fort.30", "w").write("\n".join(lines) + "\n")
+MA = LIRE_MAILLAGE(FORMAT="ASTER", UNITE=30)
+MO = AFFE_MODELE(MAILLAGE=MA, AFFE=_F(TOUT="OUI", PHENOMENE="MECANIQUE", MODELISATION="POU_D_E"))
+CA = AFFE_CARA_ELEM(MODELE=MO, POUTRE=_F(GROUP_MA="TOUT", SECTION="CERCLE", CARA="R", VALE=0.1))
+IMPR_CONCEPT(FORMAT="MED", UNITE=80, CONCEPT=_F(CARA_ELEM=CA, REPERE_LOCAL="ELNO", MODELE=MO))
+FIN()

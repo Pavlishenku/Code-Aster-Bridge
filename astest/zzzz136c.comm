@@ -1,0 +1,607 @@
+# coding=utf-8
+# --------------------------------------------------------------------
+# Copyright (C) 1991 - 2026 - EDF - www.code-aster.org
+# This file is part of code_aster.
+#
+# code_aster is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# code_aster is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with code_aster.  If not, see <http://www.gnu.org/licenses/>.
+# --------------------------------------------------------------------
+
+from code_aster.Commands import (
+    DEBUT,
+    DEFI_FICHIER,
+    LIRE_MAILLAGE,
+    AFFE_MODELE,
+    LIRE_RESU,
+    MACR_LIGN_COUPE,
+    CREA_CHAMP,
+    TEST_TABLE,
+    IMPR_TABLE,
+    DEFI_GROUP,
+    EXTR_TABLE,
+    FIN,
+)
+from code_aster import CA
+from code_aster.Utilities import medcoupling as mc
+
+DEBUT(CODE="OUI", DEBUG=_F(SDVERI="OUI"), IMPR_MACRO="OUI")
+
+import pprint
+import math
+import tempfile
+import numpy as np
+
+test = CA.TestCase()
+
+MA = LIRE_MAILLAGE(FORMAT="IDEAS", UNITE=19)
+
+MO = AFFE_MODELE(MAILLAGE=MA, AFFE=_F(TOUT="OUI", PHENOMENE="MECANIQUE", MODELISATION="3D"))
+
+RESU = LIRE_RESU(
+    FORMAT="IDEAS",
+    UNITE=38,
+    MODELE=MO,
+    TYPE_RESU="EVOL_NOLI",
+    NOM_CHAM=("DEPL", "SIGM_ELNO"),
+    TOUT_ORDRE="OUI",
+    FORMAT_IDEAS=(
+        _F(
+            NOM_CHAM="DEPL",
+            NUME_DATASET=55,
+            POSI_ORDRE=(7, 3),
+            NOM_CMP=("DX", "DY", "DZ", "DRX", "DRY", "DRZ"),
+            POSI_INST=(8, 1),
+            RECORD_6=(1, 4, 3, 8, 2, 6),
+        ),
+        _F(
+            NOM_CHAM="SIGM_ELNO",
+            NUME_DATASET=57,
+            POSI_ORDRE=(7, 3),
+            NOM_CMP=("SIXX", "SIXY", "SIYY", "SIXZ", "SIYZ", "SIZZ"),
+            POSI_INST=(8, 1),
+            RECORD_6=(1, 4, 4, 2, 2, 6),
+        ),
+    ),
+)
+
+CHNO = CREA_CHAMP(
+    OPERATION="EXTR", TYPE_CHAM="NOEU_DEPL_R", RESULTAT=RESU, NOM_CHAM="DEPL", INST=0.0
+)
+
+CHEL = CREA_CHAMP(
+    OPERATION="EXTR", TYPE_CHAM="ELNO_SIEF_R", RESULTAT=RESU, NOM_CHAM="SIGM_ELNO", INST=0.0
+)
+
+#
+# face 1 definit par les noeuds NO1 NO4 NO3 NO2
+# face 2 definit par les noeuds NO1 NO5 NO8 NO4
+# face 3 definit par les noeuds NO1 NO2 NO6 NO5
+# face 4 definit par les noeuds NO5 NO6 NO7 NO8
+# face 5 definit par les noeuds NO2 NO3 NO7 NO6
+# face 6 definit par les noeuds NO3 NO4 NO8 NO7
+#
+
+# ----------------------------------------------------------------------
+TS1 = MACR_LIGN_COUPE(
+    CHAM_GD=CHEL,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(1.0, 0.5, 0.5),
+        COOR_EXTR=(0.0, 0.5, 0.5),
+        NB_POINTS=10,
+        NOM_CMP="SIXX",
+        OPERATION="EXTRACTION",
+        INTITULE="TS1",
+    ),
+)
+
+IMPR_TABLE(TABLE=TS1, NOM_PARA=("ABSC_CURV", "SIXX"))
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=4.750000000,
+    VALE_REFE=4.75,
+    NOM_PARA="SIXX",
+    TABLE=TS1,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=3.500000000,
+    VALE_REFE=3.5,
+    NOM_PARA="SIXX",
+    TABLE=TS1,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=1.0),
+)
+
+TN1 = MACR_LIGN_COUPE(
+    CHAM_GD=CHNO,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(1.0, 0.5, 0.5),
+        COOR_EXTR=(0.0, 0.5, 0.5),
+        NB_POINTS=10,
+        NOM_CMP="DX",
+        OPERATION="EXTRACTION",
+        INTITULE="TN1",
+    ),
+)
+
+IMPR_TABLE(TABLE=TN1, NOM_PARA=("ABSC_CURV", "DX"))
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=4.750000000,
+    VALE_REFE=4.75,
+    NOM_PARA="DX",
+    TABLE=TN1,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=3.500000000,
+    VALE_REFE=3.5,
+    NOM_PARA="DX",
+    TABLE=TN1,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=1.0),
+)
+
+# ----------------------------------------------------------------------
+
+TS2 = MACR_LIGN_COUPE(
+    CHAM_GD=CHEL,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(0.25, 0.0, 0.25),
+        COOR_EXTR=(0.25, 1.0, 0.25),
+        NB_POINTS=10,
+        NOM_CMP="SIXX",
+        OPERATION="EXTRACTION",
+        INTITULE="TS2",
+    ),
+)
+
+IMPR_TABLE(TABLE=TS2, NOM_PARA=("ABSC_CURV", "SIXX"))
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=1.312500000,
+    VALE_REFE=1.3125,
+    NOM_PARA="SIXX",
+    TABLE=TS2,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=6.125000000,
+    VALE_REFE=6.125,
+    NOM_PARA="SIXX",
+    TABLE=TS2,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=1.0),
+)
+
+TN2 = MACR_LIGN_COUPE(
+    CHAM_GD=CHNO,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(0.25, 0.0, 0.25),
+        COOR_EXTR=(0.25, 1.0, 0.25),
+        NB_POINTS=10,
+        NOM_CMP="DX",
+        OPERATION="EXTRACTION",
+        INTITULE="TN2",
+    ),
+)
+
+IMPR_TABLE(TABLE=TN2, NOM_PARA=("ABSC_CURV", "DX"))
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=1.312500000,
+    VALE_REFE=1.3125,
+    NOM_PARA="DX",
+    TABLE=TN2,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=6.125000000,
+    VALE_REFE=6.125,
+    NOM_PARA="DX",
+    TABLE=TN2,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=1.0),
+)
+
+
+# ----------------------------------------------------------------------
+
+TS4 = MACR_LIGN_COUPE(
+    CHAM_GD=CHEL,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(0.5, 0.0, 1.0),
+        COOR_EXTR=(0.5, 1.0, 1.0),
+        NB_POINTS=10,
+        NOM_CMP="SIXX",
+        OPERATION="EXTRACTION",
+        INTITULE="TS4",
+    ),
+)
+
+IMPR_TABLE(TABLE=TS4, NOM_PARA=("ABSC_CURV", "SIXX"))
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=5.000000000,
+    VALE_REFE=5.0,
+    NOM_PARA="SIXX",
+    TABLE=TS4,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=4.000000000,
+    VALE_REFE=4.0,
+    NOM_PARA="SIXX",
+    TABLE=TS4,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=1.0),
+)
+
+TN4 = MACR_LIGN_COUPE(
+    CHAM_GD=CHNO,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(0.5, 0.0, 1.0),
+        COOR_EXTR=(0.5, 1.0, 1.0),
+        NB_POINTS=10,
+        NOM_CMP="DX",
+        OPERATION="EXTRACTION",
+        INTITULE="TN4",
+    ),
+)
+
+IMPR_TABLE(TABLE=TN4, NOM_PARA=("ABSC_CURV", "DX"))
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=5.000000000,
+    VALE_REFE=5.0,
+    NOM_PARA="DX",
+    TABLE=TN4,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=4.000000000,
+    VALE_REFE=4.0,
+    NOM_PARA="DX",
+    TABLE=TN4,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=1.0),
+)
+
+# ----------------------------------------------------------------------
+
+TS5 = MACR_LIGN_COUPE(
+    CHAM_GD=CHEL,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(1.0, 0.25, 0.0),
+        COOR_EXTR=(0.75, 1.0, 0.0),
+        NB_POINTS=10,
+        NOM_CMP="SIXX",
+        OPERATION="EXTRACTION",
+        INTITULE="TS5",
+    ),
+)
+
+IMPR_TABLE(TABLE=TS5, NOM_PARA=("ABSC_CURV", "SIXX"))
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=3.500000000,
+    VALE_REFE=3.5,
+    NOM_PARA="SIXX",
+    TABLE=TS5,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=5.500000000,
+    VALE_REFE=5.5,
+    NOM_PARA="SIXX",
+    TABLE=TS5,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.79056899999999997),
+)
+
+TN5 = MACR_LIGN_COUPE(
+    CHAM_GD=CHNO,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        COOR_ORIG=(1.0, 0.25, 0.0),
+        COOR_EXTR=(0.75, 1.0, 0.0),
+        NB_POINTS=10,
+        NOM_CMP="DX",
+        OPERATION="EXTRACTION",
+        INTITULE="TN5",
+    ),
+)
+
+IMPR_TABLE(TABLE=TN5, NOM_PARA=("ABSC_CURV", "DX"), UNITE=6)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=3.500000000,
+    VALE_REFE=3.5,
+    NOM_PARA="DX",
+    TABLE=TN5,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=5.500000000,
+    VALE_REFE=5.5,
+    NOM_PARA="DX",
+    TABLE=TN5,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.79056899999999997),
+)
+
+# check GROUP_NO_ORIG/GROUP_NO_EXTR
+MA = DEFI_GROUP(
+    MAILLAGE=MA,
+    CREA_GROUP_NO=(
+        _F(NOM="GRN2", NOEUD="N2"),
+        _F(NOM="GRN3", NOEUD="N3"),
+        _F(NOM="GRN1to3", NOEUD=["N1", "N2", "N3"]),
+    ),
+)
+
+TN6 = MACR_LIGN_COUPE(
+    CHAM_GD=CHNO,
+    MODELE=MO,
+    LIGN_COUPE=_F(
+        TYPE="SEGMENT",
+        REPERE="LOCAL",
+        GROUP_NO_ORIG="GRN2",
+        GROUP_NO_EXTR="GRN3",
+        VECT_Y=(-1.0, 0.0, 0.0),
+        NB_POINTS=10,
+        NOM_CMP="DX",
+        OPERATION="EXTRACTION",
+        INTITULE="TN6",
+    ),
+)
+
+IMPR_TABLE(TABLE=TN6, NOM_PARA=("ABSC_CURV", "DX"), UNITE=6)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=13.0,
+    VALE_REFE=13.0,
+    NOM_PARA="DX",
+    TABLE=TN6,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=0.0),
+)
+
+TEST_TABLE(
+    REFERENCE="ANALYTIQUE",
+    PRECISION=1.0e-08,
+    VALE_CALC=15.0,
+    VALE_REFE=15.0,
+    NOM_PARA="DX",
+    TABLE=TN6,
+    FILTRE=_F(NOM_PARA="ABSC_CURV", VALE=1.0),
+)
+
+# ----------------------------------------------------------------------
+# REGRESSION ONLY testing for several LIGN_COUPE VECT_Y configurations (reference values have not
+# been verified)
+
+cut_lines = []
+cut_ids = {}
+cut_id = 0
+# testing various vect_y orientations
+for rot_ry in (0.0, 33.3333, 45.0, 89.9, 90.1, 135.0, 179.0):
+    vect_y_compo_z = math.sin(math.radians(rot_ry))
+    for rot_rz in (0.0, 33.0, 45.0, 89.9, 90.1, 135.0, 180.0):
+        rot_rz_rad = math.radians(rot_rz)
+        vect_y = (math.cos(rot_rz_rad), math.sin(rot_rz_rad), vect_y_compo_z)
+        cut_name = f"vect_y = ({vect_y[0]:.3f}, {vect_y[1]:.3f}, {vect_y[2]:.3f})"
+        cut_ids[cut_id] = f"segment {cut_name}"
+        cut_lines.append(
+            _F(
+                TYPE="SEGMENT",
+                REPERE="LOCAL",
+                GROUP_NO_ORIG="GRN2",
+                GROUP_NO_EXTR="GRN3",
+                VECT_Y=vect_y,
+                NB_POINTS=3,
+                NOM_CMP=("DX", "DY", "DZ"),
+                OPERATION="EXTRACTION",
+                INTITULE=str(cut_id),
+            )
+        )
+        cut_id += 1
+
+medfilename_tmp = tempfile.NamedTemporaryFile(dir="REPE_OUT", suffix=".med").name
+unite_resu = DEFI_FICHIER(FICHIER=medfilename_tmp, ACTION="ASSOCIER", TYPE="LIBRE", ACCES="NEW")
+table = MACR_LIGN_COUPE(CHAM_GD=CHNO, MODELE=MO, UNITE_RESU=unite_resu, LIGN_COUPE=cut_lines)
+
+DEFI_FICHIER(ACTION="LIBERER", UNITE=unite_resu)
+
+values = table.EXTR_TABLE().values()
+
+dtype_table = [
+    ("ID", np.int32),
+    ("NUME_ORDRE", np.int32),
+    ("INST", np.float64),
+    ("ABSC_CURV", np.float64),
+    ("COOR_X", np.float64),
+    ("COOR_Y", np.float64),
+    ("COOR_Z", np.float64),
+    ("DX", np.float64),
+    ("DY", np.float64),
+    ("DZ", np.float64),
+]
+table_array = np.array(
+    list(
+        zip(
+            [int(val) for val in values["INTITULE"]],
+            values["NUME_ORDRE"],
+            values["INST"],
+            values["ABSC_CURV"],
+            values["COOR_X"],
+            values["COOR_Y"],
+            values["COOR_Z"],
+            values["DX"],
+            values["DY"],
+            values["DZ"],
+        )
+    ),
+    dtype=dtype_table,
+)
+reference = np.loadtxt("fort.39", dtype=dtype_table)
+
+# # To update refence table use numpy savetxt
+# from pathlib import Path
+# reference_path: Path = Path.home() / "dev" / "codeaster" / "src" / "astest" / "zzzz136c.39"
+# np.savetxt(reference_path,
+#            actual,
+#            header=f"Cut id -> name {pprint.pformat(cut_ids)}\n"
+#            f"dtype = {dtype_table}\n"
+#            "ID NUME_ORDRE INST ABSC_CURV COOR_X COOR_Y COOR_Z DX DY DZ", )
+
+test.assertArrayEqual(actual=table_array, reference=reference, rtol=1.0e-07, atol=1.0e-6)
+
+meshMEDFileRead = mc.MEDFileUMesh.New(medfilename_tmp)
+
+# testing that med and table output files match
+actual_medfields = mc.MEDFileFields(medfilename_tmp)
+actual_depl_field = actual_medfields.getFieldWithName("CUT_DEPL").getFieldAtLevel(
+    mc.ON_NODES, 1, 0, 1
+)
+
+components = actual_depl_field.getArray().getInfoOnComponents()
+components_index_to_compare = [components.index(compo) for compo in ("DX", "DY", "DZ")]
+
+actual_med_array = actual_depl_field.getArray().toNumPyArray()[:, components_index_to_compare]
+test.assertArrayEqual(
+    actual=actual_med_array,
+    reference=np.array(table_array[["DX", "DY", "DZ"]].tolist()),
+    rtol=1.0e-07,
+    atol=1.0e-6,
+)
+
+# Testing that CUT_20 group results in med match INTITULE 20 table results
+cut_20_node_ids = meshMEDFileRead.getGroupArr(1, "CUT_20").getValues()
+
+# filter table_results for INTITULE 20
+mask = table_array["ID"] == 20
+
+test.assertArrayEqual(
+    actual=actual_med_array[cut_20_node_ids],
+    reference=np.array(table_array[["DX", "DY", "DZ"]][mask].tolist()),
+    rtol=1.0e-07,
+    atol=1.0e-6,
+)
+
+# testing result system axis fields
+
+# checking if axis fields are perpendicular to each other
+actual_x_local = (
+    actual_medfields.getFieldWithName(f"CUT_AXE_X")
+    .getFieldAtLevel(mc.ON_NODES, 1, 0, 1)
+    .getArray()
+    .toNumPyArray()
+)
+actual_y_local = (
+    actual_medfields.getFieldWithName(f"CUT_AXE_Y")
+    .getFieldAtLevel(mc.ON_NODES, 1, 0, 1)
+    .getArray()
+    .toNumPyArray()
+)
+actual_z_local = (
+    actual_medfields.getFieldWithName(f"CUT_AXE_Z")
+    .getFieldAtLevel(mc.ON_NODES, 1, 0, 1)
+    .getArray()
+    .toNumPyArray()
+)
+dot_xy = np.array(
+    [np.dot(actual_x_local[i], actual_y_local[i]) for i in range(actual_x_local.shape[0])]
+)
+dot_xz = np.array(
+    [np.dot(actual_x_local[i], actual_z_local[i]) for i in range(actual_x_local.shape[0])]
+)
+dot_yz = np.array(
+    [np.dot(actual_y_local[i], actual_z_local[i]) for i in range(actual_x_local.shape[0])]
+)
+
+dot_ref = np.zeros(shape=(len(actual_x_local), 1))
+test.assertArrayEqual(actual=dot_xy, reference=dot_ref)
+test.assertArrayEqual(actual=dot_xz, reference=dot_ref)
+test.assertArrayEqual(actual=dot_yz, reference=dot_ref)
+
+# checking axis fields from analytic reference for cut intitule "20"
+ref_vect_x_local = np.array([0.0, 1.0, 0.0])
+ref_vect_y_local = np.array([-1.0, 0.0, 0.7071067811865475])
+ref_vect_y_local = ref_vect_y_local / np.linalg.norm(ref_vect_y_local)
+ref_vect_z_local = np.cross(ref_vect_x_local, ref_vect_y_local)
+
+ref_axis_cut_20 = {
+    "X": np.array([ref_vect_x_local] * 3),
+    "Y": np.array([ref_vect_y_local] * 3),
+    "Z": np.array([ref_vect_z_local] * 3),
+}
+for axis, array_vects in ref_axis_cut_20.items():
+    actual_field = actual_medfields.getFieldWithName(f"CUT_AXE_{axis}").getFieldAtLevel(
+        mc.ON_NODES, 1, 0, 1
+    )
+    components = actual_field.getArray().getInfoOnComponents()
+    components_index_to_compare = [components.index(compo) for compo in ("DX", "DY", "DZ")]
+    actual_med_array = actual_field.getArray().toNumPyArray()[:, components_index_to_compare]
+    test.assertArrayEqual(
+        actual=actual_med_array[cut_20_node_ids], reference=array_vects, rtol=1.0e-07, atol=1.0e-6
+    )
+FIN()

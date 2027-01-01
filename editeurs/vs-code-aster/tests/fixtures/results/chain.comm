@@ -1,0 +1,88 @@
+DEBUT(CODE="OUI")
+# the same bent cantilever twice: mast (4 m), inclined leg, horizontal arm; every bar of
+# DROIT (y = 10) runs from the clamp to the tip, three bars of MIXTE (y = 0) run backwards
+# and its cells are numbered out of order. Statically determinate: closed forms.
+pts = [(0, 0), (0, 2), (0, 4), (1.5, 5), (3, 6), (5, 6), (7, 6)]
+lines = ["TITRE", "FILE DE BARRES", "FINSF", "COOR_3D"]
+for name, y in (("A", 0.0), ("B", 10.0)):
+    lines += ["%s%d %r %r %r" % (name, k, float(x), y, float(z)) for k, (x, z) in enumerate(pts)]
+mixte = ["M5 A5 A4", "M2 A2 A1", "M6 A5 A6", "M1 A0 A1", "M4 A4 A3", "M3 A2 A3"]
+lines += ["FINSF", "SEG2"] + mixte + ["D%d B%d B%d" % (k, k - 1, k) for k in range(1, 7)]
+lines += [
+    "FINSF",
+    "GROUP_MA",
+    "MIXTE",
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "FINSF",
+    "GROUP_MA",
+    "DROIT",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "FINSF",
+    "GROUP_NO",
+    "PIED",
+    "A0",
+    "B0",
+    "FINSF",
+    "GROUP_NO",
+    "MILIEU",
+    "A3",
+    "B3",
+    "FINSF",
+    "GROUP_NO",
+    "BOUT",
+    "A6",
+    "B6",
+    "FINSF",
+    "FIN",
+]
+open("fort.30", "w").write("\n".join(lines) + "\n")
+MA = LIRE_MAILLAGE(FORMAT="ASTER", UNITE=30)
+MAT = DEFI_MATERIAU(ELAS=_F(E=2.0e11, NU=0.3))
+CHM = AFFE_MATERIAU(MAILLAGE=MA, AFFE=_F(TOUT="OUI", MATER=MAT))
+MO = AFFE_MODELE(MAILLAGE=MA, AFFE=_F(TOUT="OUI", PHENOMENE="MECANIQUE", MODELISATION="POU_D_E"))
+CA = AFFE_CARA_ELEM(
+    MODELE=MO,
+    POUTRE=_F(GROUP_MA=("MIXTE", "DROIT"), SECTION="RECTANGLE", CARA=("HY", "HZ"), VALE=(0.2, 0.4)),
+)
+BL = AFFE_CHAR_MECA(MODELE=MO, DDL_IMPO=_F(GROUP_NO="PIED", DX=0, DY=0, DZ=0, DRX=0, DRY=0, DRZ=0))
+CG = AFFE_CHAR_MECA(
+    MODELE=MO, FORCE_NODALE=(_F(GROUP_NO="BOUT", FZ=-1.0e4), _F(GROUP_NO="MILIEU", FX=3.0e3))
+)
+CQ = AFFE_CHAR_MECA(MODELE=MO, FORCE_NODALE=_F(GROUP_NO="BOUT", FY=2.0e3))
+MULT = DEFI_FONCTION(NOM_PARA="INST", VALE=(1.0, 1.0, 2.0, -0.5))
+base = dict(MODELE=MO, CHAM_MATER=CHM, CARA_ELEM=CA)
+RESG = MECA_STATIQUE(EXCIT=(_F(CHARGE=BL), _F(CHARGE=CG)), **base)
+RESQ = MECA_STATIQUE(
+    EXCIT=(_F(CHARGE=BL), _F(CHARGE=CQ, FONC_MULT=MULT)),
+    LIST_INST=DEFI_LIST_REEL(VALE=(1.0, 2.0)),
+    **base,
+)
+# 1.35 G + 1.5 Q(1) solved directly, to check the combination made by the viewer
+F135 = DEFI_CONSTANTE(VALE=1.35)
+F150 = DEFI_CONSTANTE(VALE=1.5)
+RESU = MECA_STATIQUE(
+    EXCIT=(_F(CHARGE=BL), _F(CHARGE=CG, FONC_MULT=F135), _F(CHARGE=CQ, FONC_MULT=F150)), **base
+)
+RESG = CALC_CHAMP(reuse=RESG, RESULTAT=RESG, CONTRAINTE="EFGE_ELNO")
+RESQ = CALC_CHAMP(reuse=RESQ, RESULTAT=RESQ, CONTRAINTE="EFGE_ELNO")
+RESU = CALC_CHAMP(reuse=RESU, RESULTAT=RESU, CONTRAINTE="EFGE_ELNO")
+IMPR_RESU(
+    FORMAT="MED",
+    UNITE=80,
+    RESU=(
+        _F(RESULTAT=RESG, NOM_CHAM=("DEPL", "EFGE_ELNO")),
+        _F(RESULTAT=RESQ, NOM_CHAM=("DEPL", "EFGE_ELNO")),
+        _F(RESULTAT=RESU, NOM_CHAM=("DEPL", "EFGE_ELNO")),
+    ),
+)
+FIN()

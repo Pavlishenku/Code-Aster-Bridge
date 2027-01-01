@@ -1,0 +1,50 @@
+version: 2
+updates:
+  # Keeps the GitHub Actions up to date: one PR a week for all of them.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # npm: the extension and its webviews (/), the landing page and the docs site.
+  # Minor and patch updates of the three projects come as one weekly PR. Each major
+  # update comes as its own PR, so one that needs migration work blocks nothing else.
+  # Security fixes still arrive as soon as published.
+  - package-ecosystem: npm
+    directories: ["/", "/site", "/docs-site"]
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # Must match the oldest VS Code the extension supports (engines.vscode).
+      - dependency-name: "@types/vscode"
+      # Follows the Node.js major used by CI and the build (22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7: typescript-eslint and svelte-check only accept TypeScript < 6.1 and
+      # 5 or 6. Remove once they support 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
+  # pip: the language server packages shipped in the .vsix (requirements.txt) and the test ones.
+  # Same split as npm: one weekly PR for minor and patch updates, one PR per major.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      # The language server is written against pygls 1.x; pygls 2 changes its API.
+      - dependency-name: pygls
+        update-types: ["version-update:semver-major"]
+      # Pinned to the version pygls 1.3.1 requires.
+      - dependency-name: lsprotocol

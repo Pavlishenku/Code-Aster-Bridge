@@ -1,0 +1,806 @@
+import * as vscode from 'vscode';
+import * as fs from 'fs';
+import {
+  caveFilePath,
+  dockerAvailable,
+  getBundledVersion,
+  getSelectedCaveVersion,
+  getUserCatalogPath,
+  readCatalogVersion,
+} from './CatalogResolver';
+import { listInstalledVersions } from './CaveStatusBar';
+import { LspServer } from './LspServer';
+import { probePython, probeRuff, runProc } from './PythonEnv';
+import { evaluateSetup, isNativeRunAlias } from './setupChecks';
+import type { SetupAction, SetupRow } from './setupChecks';
+
+const VIEW_ID = 'code-aster-bridge.sidebar';
+
+type Status = 'ok' | 'warn' | 'error' | 'info';
+
+const SETUP_COMMANDS: Record<SetupAction, vscode.Command> = {
+  runSetup: { title: 'Run setup checks', command: 'code-aster-bridge.runSetup' },
+  installVersion: { title: 'Install version', command: 'code-aster-bridge.installCaveVersion' },
+  selectVersion: { title: 'Select version', command: 'code-aster-bridge.selectCaveVersion' },
+  setCatalogPath: {
+    title: 'Locate code_aster install',
+    command: 'code-aster-bridge.locateInstall',
+  },
+  setRunAlias: {
+    title: 'Open setting',
+    command: 'workbench.action.openSettings',
+    arguments: ['@id:code-aster-bridge.aliasForRun'],
+  },
+  installRuff: { title: 'Install ruff', command: 'code-aster-bridge.installRuff' },
+  setPythonPath: {
+    title: 'Open setting',
+    command: 'workbench.action.openSettings',
+    arguments: ['@id:code-aster-bridge.pythonExecutablePath'],
+  },
+};
+
+type FamilyKey = 'mesh' | 'material' | 'bcAndLoads' | 'analysis' | 'output';
+const FAMILIES: { key: FamilyKey; label: string }[] = [
+  { key: 'mesh', label: 'Mesh' },
+  { key: 'material', label: 'Material' },
+  { key: 'bcAndLoads', label: 'Boundary Conditions & Loads' },
+  { key: 'analysis', label: 'Analysis' },
+  { key: 'output', label: 'Output' },
+];
+type CommandFamilies = Record<FamilyKey, string[]>;
+const EMPTY_FAMILIES: CommandFamilies = {
+  mesh: [],
+  material: [],
+  bcAndLoads: [],
+  analysis: [],
+  output: [],
+};
+
+interface Probe {
+  pythonPath: string;
+  pythonVersion: [number, number] | null;
+  pythonSupported: boolean;
+  ruffOk: boolean;
+  dockerOk: boolean;
+  caveOk: boolean;
+  installedVersions: string[];
+  currentVersion: string | null;
+  bundledVersion: string | null;
+  runAlias: string;
+  userCatalogPath: string | null;
+  userCatalogVersion: string | null;
+  // Command browser data
+  inFile: CommandFamilies;
+  catalog: CommandFamilies;
+  catalogLoaded: boolean;
+}
+
+class Item extends vscode.TreeItem {
+  children?: Item[];
+  constructor(
+    label: string | vscode.TreeItemLabel,
+    collapsible: vscode.TreeItemCollapsibleState = vscode.TreeItemCollapsibleState.None
+  ) {
+    super(label, collapsible);
+  }
+}
+
+function statusIcon(s: Status): vscode.ThemeIcon {
+  switch (s) {
+    case 'ok':
+      return new vscode.ThemeIcon('pass-filled', new vscode.ThemeColor('testing.iconPassed'));
+    case 'warn':
+      return new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'));
+    case 'error':
+      return new vscode.ThemeIcon('error', new vscode.ThemeColor('list.errorForeground'));
+    case 'info':
+      return new vscode.ThemeIcon('info');
+  }
+}
+
+async function caveOnPath(): Promise<boolean> {
+  const r = await runProc(process.platform === 'win32' ? 'where' : 'which', ['cave'], 3_000);
+  return r.code === 0;
+}
+
+export class SidebarProvider implements vscode.TreeDataProvider<Item> {
+  private _onDidChangeTreeData = new vscode.EventEmitter<Item | undefined | void>();
+  public readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
+
+  private cached: Probe | null = null;
+  private probing: Promise<void> | null = null;
+  private caveWatcher?: fs.FSWatcher;
+  private caveDebounce?: NodeJS.Timeout;
+
+  private _editDebounce?: NodeJS.Timeout;
+  private _lastActiveEditor?: vscode.TextEditor;
+
+  constructor(private readonly context: vscode.ExtensionContext) {
+    // Re-render on relevant config changes.
+    context.subscriptions.push(
+      vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration('code-aster-bridge')) {
+          this.refresh();
+        }
+      })
+    );
+    // Re-render whenever ~/.cave changes (cave use, install, remove).
+    try {
+      this.caveWatcher = fs.watch(caveFilePath(), () => {
+        if (this.caveDebounce) {
+          clearTimeout(this.caveDebounce);
+        }
+        this.caveDebounce = setTimeout(() => this.refresh(), 300);
+      });
+      context.subscriptions.push({ dispose: () => this.caveWatcher?.close() });
+    } catch {
+      /* ~/.cave may not exist yet */
+    }
+    // The first probe runs at extension activation time, before the LSP
+    // has finished starting — so the catalog comes back empty. Refresh
+    // when the LSP signals it's ready.
+    context.subscriptions.push(
+      LspServer.instance.onReady(() => {
+        this._catalogCache = null; // re-fetch catalog from the new server.
+        this.refresh();
+      })
+    );
+    // Re-render on any active-editor change so the Command browser
+    // appears when switching TO a .comm file and disappears when
+    // switching AWAY (to .export, plain text, no editor at all, …).
+    // Skip the refresh when focus moves to a panel/webview (settings,
+    // output channel, …) while the previous editor is still open —
+    // that would only cause file-specific sections to jump in and out.
+    context.subscriptions.push(
+      vscode.window.onDidChangeActiveTextEditor((editor) => {
+        if (editor === undefined) {
+          const prevStillVisible =
+            this._lastActiveEditor !== undefined &&
+            vscode.window.visibleTextEditors.includes(this._lastActiveEditor);
+          if (prevStillVisible) {
+            return;
+          }
+        } else {
+          this._lastActiveEditor = editor;
+        }
+        this.refresh();
+      }),
+      vscode.workspace.onDidChangeTextDocument((event) => {
+        if (event.document.languageId !== 'comm') {
+          return;
+        }
+        if (event.document !== vscode.window.activeTextEditor?.document) {
+          return;
+        }
+        if (this._editDebounce) {
+          clearTimeout(this._editDebounce);
+        }
+        this._editDebounce = setTimeout(() => this.refresh(), 300);
+      })
+    );
+  }
+
+  refresh(): void {
+    this.cached = null;
+    this._onDidChangeTreeData.fire();
+  }
+
+  /** Used by the Command browser fuzzy-search QuickPick. Forces a probe
+   * if the catalog hasn't been loaded yet. */
+  async flatCatalog(): Promise<{ name: string; familyKey: FamilyKey; familyLabel: string }[]> {
+    const probe = await this.getProbe();
+    const out: { name: string; familyKey: FamilyKey; familyLabel: string }[] = [];
+    for (const f of FAMILIES) {
+      for (const name of probe.catalog[f.key] ?? []) {
+        out.push({ name, familyKey: f.key, familyLabel: f.label });
+      }
+    }
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+
+  getTreeItem(item: Item): vscode.TreeItem {
+    return item;
+  }
+
+  async getChildren(parent?: Item): Promise<Item[]> {
+    if (!parent) {
+      return this.topLevel();
+    }
+    return parent.children ?? [];
+  }
+
+  /** Required by `TreeView.reveal()`. We only ever reveal top-level
+   * group items (which have no parent), so always returning undefined
+   * is correct for our usage. */
+  getParent(_item: Item): Item | undefined {
+    return undefined;
+  }
+
+  /** Hold the TreeView so external commands can call reveal(). Set by
+   * `registerSidebar` after construction. */
+  treeView?: vscode.TreeView<Item>;
+
+  /** Open the panel and expand the Command browser group. Used by the
+   * status-bar nudge. */
+  async revealCommandBrowser(): Promise<void> {
+    // Make sure the activity-bar container is visible first.
+    try {
+      await vscode.commands.executeCommand('workbench.view.extension.code-aster-bridge');
+    } catch {
+      /* ignore */
+    }
+    // Force a re-render so we have a fresh Item handle to reveal.
+    await this.getProbe();
+    const item = this._commandBrowserItem;
+    if (item && this.treeView) {
+      try {
+        await this.treeView.reveal(item, { expand: true, focus: true, select: false });
+      } catch {
+        /* swallow — best-effort */
+      }
+    }
+  }
+
+  // -------------------------------------------------------- top-level
+
+  private async topLevel(): Promise<Item[]> {
+    const probe = await this.getProbe();
+    const setupRows = evaluateSetup(probe);
+    const setupOk = setupRows.every((r) => r.passed);
+    const isCommActive = vscode.window.activeTextEditor?.document.languageId === 'comm';
+
+    const setup = this.setupGroup(setupRows);
+    const actions = this.actionsGroup();
+    const versions = this.versionsGroup(probe);
+    const settings = this.settingsGroup();
+
+    const groups: Item[] = [];
+    // 0. Setup at top when something needs attention.
+    if (!setupOk) {
+      groups.push(setup);
+    }
+    // 1. Quick actions — always.
+    groups.push(actions);
+    // 2. Command browser — only when a .comm file is active.
+    if (isCommActive) {
+      groups.push(this.commandBrowserGroup(probe));
+    }
+    // 3–4. Versions and settings (both collapsed).
+    groups.push(versions, settings);
+    // 5. Setup near the bottom when healthy. Out of the way but
+    //    still glanceable via the n/N counter in its title.
+    if (setupOk) {
+      groups.push(setup);
+    }
+    // 6. External links — out-of-band actions that don't need
+    //    in-extension UI. Always last, always expanded.
+    groups.push(this.externalGroup());
+    return groups;
+  }
+
+  // ---------------------------------------------------------- External
+
+  private externalGroup(): Item {
+    const item = new Item('External', vscode.TreeItemCollapsibleState.Expanded);
+    item.iconPath = new vscode.ThemeIcon('link');
+    // VS Code doesn't apply theme foreground to custom-SVG iconPaths, so
+    // ship two near-foreground variants (light = #424242, dark = #cccccc)
+    // and let the renderer pick.
+    const codeAsterIcon = {
+      light: vscode.Uri.file(this.context.asAbsolutePath('media/images/code-aster-icon-light.svg')),
+      dark: vscode.Uri.file(this.context.asAbsolutePath('media/images/code-aster-icon-dark.svg')),
+    };
+
+    const link = (
+      label: string,
+      icon: string | vscode.Uri | { light: vscode.Uri; dark: vscode.Uri },
+      url: string
+    ): Item => {
+      const it = new Item(label);
+      it.iconPath = typeof icon === 'string' ? new vscode.ThemeIcon(icon) : icon;
+      it.tooltip = url;
+      it.command = {
+        title: label,
+        command: 'vscode.open',
+        arguments: [vscode.Uri.parse(url)],
+      };
+      return it;
+    };
+
+    item.children = [
+      link(
+        'Code Aster Bridge on GitHub',
+        'github',
+        'https://github.com/Pavlishenku/Code-Aster-Bridge'
+      ),
+      link('Browse code_aster website', codeAsterIcon, 'https://www.code-aster.org/'),
+      link(
+        'Browse code_aster documentation',
+        'library',
+        'https://demo-docaster.simvia-app.fr/versions/v17/'
+      ),
+      link(
+        'Browse code_aster examples (astest)',
+        'folder-library',
+        'https://gitlab.com/codeaster/src/-/tree/main/astest?ref_type=heads'
+      ),
+      link(
+        'VS Code Aster by Simvia (original extension)',
+        'globe',
+        'https://github.com/simvia-tech/vs-code-aster'
+      ),
+    ];
+    return item;
+  }
+
+  // --------------------------------------------------------------- probes
+
+  private async getProbe(): Promise<Probe> {
+    if (this.cached) {
+      return this.cached;
+    }
+    if (!this.probing) {
+      this.probing = this.runProbes().finally(() => {
+        this.probing = null;
+      });
+    }
+    await this.probing;
+    return (
+      this.cached ?? {
+        pythonPath: 'python3',
+        pythonVersion: null,
+        pythonSupported: false,
+        runAlias: 'cave run',
+        userCatalogPath: null,
+        userCatalogVersion: null,
+        ruffOk: false,
+        dockerOk: false,
+        caveOk: false,
+        installedVersions: [],
+        currentVersion: null,
+        bundledVersion: null,
+        inFile: { ...EMPTY_FAMILIES },
+        catalog: { ...EMPTY_FAMILIES },
+        catalogLoaded: false,
+      }
+    );
+  }
+
+  private async runProbes(): Promise<void> {
+    const [python, ruffOk, dockerOk, caveOk, installed, families] = await Promise.all([
+      probePython(this.context),
+      probeRuff(this.context),
+      dockerAvailable(),
+      caveOnPath(),
+      listInstalledVersions(),
+      this.fetchCommandFamilies(),
+    ]);
+    const userCatalogPath = getUserCatalogPath();
+    this.cached = {
+      pythonPath: python.python,
+      pythonVersion: python.version,
+      pythonSupported: python.supported,
+      ruffOk,
+      dockerOk,
+      caveOk,
+      installedVersions: installed,
+      currentVersion: getSelectedCaveVersion(),
+      bundledVersion: getBundledVersion(this.context),
+      runAlias: vscode.workspace
+        .getConfiguration('code-aster-bridge')
+        .get<string>('aliasForRun', 'cave run'),
+      userCatalogPath,
+      userCatalogVersion: userCatalogPath ? readCatalogVersion(userCatalogPath) : null,
+      inFile: families.inFile,
+      catalog: families.catalog,
+      catalogLoaded: families.catalogLoaded,
+    };
+  }
+
+  /** Talk to the LSP to fill the Command browser group's data. Catalog
+   * data is cached forever; in-file data is re-fetched per refresh. */
+  private _catalogCache: CommandFamilies | null = null;
+  private async fetchCommandFamilies(): Promise<{
+    inFile: CommandFamilies;
+    catalog: CommandFamilies;
+    catalogLoaded: boolean;
+  }> {
+    let client: any;
+    try {
+      client = LspServer.instance.client;
+    } catch {
+      return {
+        inFile: { ...EMPTY_FAMILIES },
+        catalog: { ...EMPTY_FAMILIES },
+        catalogLoaded: false,
+      };
+    }
+    if (!client || !client.isRunning?.()) {
+      return {
+        inFile: { ...EMPTY_FAMILIES },
+        catalog: { ...EMPTY_FAMILIES },
+        catalogLoaded: false,
+      };
+    }
+    // Catalog: fetch once, cache for the session.
+    if (!this._catalogCache) {
+      try {
+        this._catalogCache =
+          (await client.sendRequest('codeaster/getCompleteFamilies', {})) ?? null;
+      } catch {
+        this._catalogCache = null;
+      }
+    }
+    // In-file: scoped to the active editor.
+    let inFile: CommandFamilies = { ...EMPTY_FAMILIES };
+    const editor = vscode.window.activeTextEditor;
+    if (editor && editor.document.languageId === 'comm') {
+      try {
+        const result = await client.sendRequest('codeaster/analyzeCommandFamilies', {
+          uri: editor.document.uri.toString(),
+        });
+        if (result && typeof result === 'object') {
+          inFile = { ...EMPTY_FAMILIES, ...(result as Partial<CommandFamilies>) };
+        }
+      } catch {
+        /* keep defaults */
+      }
+    }
+    return {
+      inFile,
+      catalog: this._catalogCache ?? { ...EMPTY_FAMILIES },
+      catalogLoaded: this._catalogCache !== null,
+    };
+  }
+
+  // ------------------------------------------------------------ Setup
+
+  private setupGroup(rows: SetupRow[]): Item {
+    const passed = rows.filter((r) => r.passed).length;
+    const allOk = passed === rows.length;
+    const item = new Item(
+      `Setup (${passed}/${rows.length})`,
+      allOk ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.Expanded
+    );
+    item.iconPath = new vscode.ThemeIcon('checklist');
+    item.children = rows.map((row) => this.statusItem(row));
+    return item;
+  }
+
+  private statusItem(row: SetupRow): Item {
+    const it = new Item(row.label);
+    it.iconPath = statusIcon(row.status);
+    it.description = row.description;
+    it.tooltip = row.tooltip ?? `${row.label}: ${row.description}`;
+    it.command = SETUP_COMMANDS[row.action];
+    return it;
+  }
+
+  // ---------------------------------------------------------- Actions
+
+  private actionsGroup(): Item {
+    const item = new Item('Quick actions', vscode.TreeItemCollapsibleState.Expanded);
+    item.iconPath = new vscode.ThemeIcon('rocket');
+
+    // Filter actions to whatever makes sense for the active editor.
+    // Skip the file-specific ones rather than showing them grayed-out.
+    const activeLang = vscode.window.activeTextEditor?.document.languageId;
+    const activePath = vscode.window.activeTextEditor?.document.uri.fsPath ?? '';
+    const isExport = activeLang === 'export';
+    const isStudy = activeLang === 'comm' || activeLang === 'export';
+    // Mesh viewer is the editor-title button on .comm files and .med
+    // siblings (.mmed/.rmed plus user-configured numeric variants in
+    // `code-aster-bridge.medFileExtensions`). Mirror the same rule here.
+    const medExts = new Set(
+      vscode.workspace
+        .getConfiguration('code-aster-bridge')
+        .get<string[]>('medFileExtensions', ['.med', '.mmed', '.rmed'])
+        .map((e) => e.toLowerCase())
+    );
+    const ext = activePath.includes('.') ? activePath.slice(activePath.lastIndexOf('.')) : '';
+    const isMeshViewable = activeLang === 'comm' || medExts.has(ext.toLowerCase());
+
+    const children: Item[] = [
+      this.actionItem(
+        'Generate study from scenario (beta)…',
+        this.mediaIcon('icone-wand.svg'),
+        'code-aster-bridge.generateStudy'
+      ),
+      this.actionItem(
+        isExport ? 'Edit export file' : 'New export file…',
+        this.mediaIcon('icone-edit.svg'),
+        'code-aster-bridge.exportDoc'
+      ),
+    ];
+    if (isStudy) {
+      children.push(
+        this.actionItem(
+          'Validate current study',
+          this.mediaIcon('icone-validate.svg'),
+          'code-aster-bridge.validateStudy'
+        )
+      );
+    }
+    if (isExport) {
+      children.push(
+        this.actionItem(
+          'Run with code_aster',
+          this.mediaIcon('icone-rocket.svg'),
+          'code-aster-bridge.run-aster'
+        )
+      );
+    }
+    if (isMeshViewable) {
+      children.push(
+        this.actionItem(
+          'Open mesh viewer',
+          this.mediaIcon('icone-eye.svg'),
+          'code-aster-bridge.meshViewer'
+        )
+      );
+    }
+    children.push(
+      this.actionItem('Restart language server', 'sync', 'code-aster-bridge.restartLSPServer'),
+      this.actionItem('Show catalog info', 'info', 'code-aster-bridge.showCatalogInfo')
+    );
+    item.children = children;
+    return item;
+  }
+
+  /** Brand SVG icon (light == dark) resolved against the extension root, so
+   * sidebar actions can show the same icons as their editor toolbar twins. */
+  private mediaIcon(file: string): { light: vscode.Uri; dark: vscode.Uri } {
+    const uri = vscode.Uri.joinPath(this.context.extensionUri, 'media', 'images', file);
+    return { light: uri, dark: uri };
+  }
+
+  private actionItem(
+    label: string,
+    icon: string | { light: vscode.Uri; dark: vscode.Uri },
+    command: string
+  ): Item {
+    const it = new Item(label);
+    it.iconPath = typeof icon === 'string' ? new vscode.ThemeIcon(icon) : icon;
+    it.command = { title: label, command };
+    return it;
+  }
+
+  // ---------------------------------------------------------- Versions
+
+  private versionsGroup(p: Probe): Item {
+    const item = new Item('Versions', vscode.TreeItemCollapsibleState.Collapsed);
+    item.iconPath = new vscode.ThemeIcon('versions');
+    const children: Item[] = [];
+    if (!p.caveOk && isNativeRunAlias(p.runAlias)) {
+      const native = new Item('cave not used');
+      native.iconPath = statusIcon('info');
+      native.description = `run alias "${p.runAlias.trim()}"`;
+      native.command = SETUP_COMMANDS.setRunAlias;
+      children.push(native);
+    } else if (!p.caveOk) {
+      const missing = new Item('cave is not installed');
+      missing.iconPath = statusIcon('warn');
+      missing.command = { title: 'Set up', command: 'code-aster-bridge.runSetup' };
+      missing.description = 'click to run setup';
+      children.push(missing);
+    } else if (p.installedVersions.length === 0) {
+      const empty = new Item('No code_aster image installed');
+      empty.iconPath = statusIcon('warn');
+      empty.description = 'click to install';
+      empty.command = { title: 'Install', command: 'code-aster-bridge.installCaveVersion' };
+      children.push(empty);
+    } else {
+      for (const v of p.installedVersions) {
+        const it = new Item(v);
+        const isCurrent = v === p.currentVersion;
+        it.description = isCurrent ? '(current)' : undefined;
+        it.iconPath = new vscode.ThemeIcon(
+          isCurrent ? 'check' : 'circle-outline',
+          isCurrent ? new vscode.ThemeColor('testing.iconPassed') : undefined
+        );
+        // Click → cave use <v> directly. The wrapper skips no-ops when
+        // <v> is already current.
+        it.command = {
+          title: 'Switch',
+          command: 'code-aster-bridge.switchCaveVersion',
+          arguments: [v],
+        };
+        children.push(it);
+      }
+    }
+    const install = new Item('Install another version…');
+    install.iconPath = new vscode.ThemeIcon('cloud-download');
+    install.command = { title: 'Install', command: 'code-aster-bridge.installCaveVersion' };
+    children.push(install);
+    item.children = children;
+    return item;
+  }
+
+  // ---------------------------------------------------------- Settings
+
+  // ---------------------------------------------------- Command browser
+
+  /** Identity-stable reference to the Command browser group, so the
+   * status-bar click can `reveal()` it. Replaced on every refresh. */
+  private _commandBrowserItem: Item | null = null;
+
+  private commandBrowserGroup(p: Probe): Item {
+    // Default to expanded whenever the user has a `.comm` file open —
+    // that's the context where the dictionary is useful. Otherwise
+    // collapsed so it doesn't crowd the panel.
+    const expanded =
+      vscode.window.activeTextEditor?.document.languageId === 'comm'
+        ? vscode.TreeItemCollapsibleState.Expanded
+        : vscode.TreeItemCollapsibleState.Collapsed;
+    const item = new Item('Command browser', expanded);
+    item.iconPath = new vscode.ThemeIcon('book');
+    item.tooltip = 'code_aster commands grouped by family';
+    item.contextValue = 'commandBrowser';
+    this._commandBrowserItem = item;
+
+    if (!p.catalogLoaded) {
+      const placeholder = new Item('Loading catalog…');
+      placeholder.iconPath = new vscode.ThemeIcon('sync~spin');
+      item.children = [placeholder];
+      return item;
+    }
+
+    item.children = FAMILIES.map((f) => {
+      const inFile = new Set(p.inFile[f.key] ?? []);
+      const all = p.catalog[f.key] ?? [];
+      const family = new Item(f.label, vscode.TreeItemCollapsibleState.Collapsed);
+      family.iconPath = new vscode.ThemeIcon(
+        inFile.size > 0 ? 'pass-filled' : 'circle-outline',
+        inFile.size > 0 ? new vscode.ThemeColor('testing.iconPassed') : undefined
+      );
+      family.description =
+        all.length === 0
+          ? 'no commands'
+          : inFile.size === 0
+            ? `${all.length} total`
+            : `${inFile.size} in file · ${all.length} total`;
+      const inFileSorted = [...inFile].sort((a, b) => a.localeCompare(b));
+      const restSorted = all.filter((n) => !inFile.has(n)).sort((a, b) => a.localeCompare(b));
+      family.children = [
+        ...inFileSorted.map((n) => this._commandItem(n, true)),
+        ...restSorted.map((n) => this._commandItem(n, false)),
+      ];
+      return family;
+    });
+    return item;
+  }
+
+  private _commandItem(name: string, inFile: boolean): Item {
+    const it = new Item(name);
+    it.iconPath = new vscode.ThemeIcon(
+      inFile ? 'check' : 'symbol-method',
+      inFile ? new vscode.ThemeColor('testing.iconPassed') : undefined
+    );
+    it.description = inFile ? 'in file' : undefined;
+    it.tooltip = inFile ? `${name} — used in this file` : `${name} — open documentation`;
+    it.command = {
+      title: 'Open documentation',
+      command: 'code-aster-bridge.commandBrowser.openDoc',
+      arguments: [name],
+    };
+    return it;
+  }
+
+  private settingsGroup(): Item {
+    const item = new Item('Settings', vscode.TreeItemCollapsibleState.Collapsed);
+    item.iconPath = new vscode.ThemeIcon('settings-gear');
+    item.children = [
+      this.settingItem('Python interpreter', 'code-aster-bridge.pythonExecutablePath', 'terminal'),
+      this.settingItem('Formatter', 'code-aster-bridge.formatter', 'wand'),
+      this.settingItem('Run alias', 'code-aster-bridge.aliasForRun', 'play'),
+      this.settingItem('Catalog path (override)', 'code-aster-bridge.asterCatalogPath', 'library'),
+      this.settingItem(
+        'Supported .comm extensions',
+        'code-aster-bridge.commFileExtensions',
+        'file-code'
+      ),
+      this.settingItem(
+        'Supported MED extensions',
+        'code-aster-bridge.medFileExtensions',
+        'file-binary'
+      ),
+      this.settingItem('Max run logs', 'code-aster-bridge.maxRunLogs', 'history'),
+    ];
+    return item;
+  }
+
+  private settingItem(label: string, key: string, icon: string): Item {
+    const it = new Item(label);
+    it.iconPath = new vscode.ThemeIcon(icon);
+    const config = vscode.workspace.getConfiguration();
+    const value = config.get<unknown>(key);
+    it.description = formatSettingValue(value);
+    it.tooltip = `${key} = ${JSON.stringify(value)}\n${settingScope(config.inspect<unknown>(key))}`;
+    it.command = {
+      title: 'Open setting',
+      command: 'workbench.action.openSettings',
+      arguments: [`@id:${key}`],
+    };
+    return it;
+  }
+}
+
+function settingScope(
+  inspection:
+    { globalValue?: unknown; workspaceValue?: unknown; workspaceFolderValue?: unknown } | undefined
+): string {
+  if (!inspection) {
+    return 'scope: default';
+  }
+  if (inspection.workspaceFolderValue !== undefined) {
+    return 'scope: workspace folder';
+  }
+  if (inspection.workspaceValue !== undefined) {
+    return 'scope: workspace';
+  }
+  if (inspection.globalValue !== undefined) {
+    return 'scope: user';
+  }
+  return 'scope: default';
+}
+
+function formatSettingValue(v: unknown): string {
+  if (v === undefined || v === null || v === '') {
+    return '(default)';
+  }
+  if (Array.isArray(v)) {
+    return v.length > 4 ? `${v.slice(0, 4).join(', ')}, +${v.length - 4}` : v.join(', ');
+  }
+  if (typeof v === 'string') {
+    return v.length > 40 ? v.slice(0, 37) + '…' : v;
+  }
+  return String(v);
+}
+
+export function registerSidebar(context: vscode.ExtensionContext): SidebarProvider {
+  const provider = new SidebarProvider(context);
+  // createTreeView (not registerTreeDataProvider) gives us a TreeView
+  // handle whose .reveal() can expand a specific item.
+  const treeView = vscode.window.createTreeView(VIEW_ID, {
+    treeDataProvider: provider,
+    showCollapseAll: true,
+  });
+  provider.treeView = treeView;
+  context.subscriptions.push(
+    treeView,
+    vscode.commands.registerCommand('code-aster-bridge.sidebar.refresh', () => provider.refresh()),
+    vscode.commands.registerCommand('code-aster-bridge.commandBrowser.openDoc', (name: string) => {
+      const url = `https://demo-docaster.simvia-app.fr/versions/v17/search.html?q=${encodeURIComponent(name)}`;
+      void vscode.env.openExternal(vscode.Uri.parse(url));
+    }),
+    vscode.commands.registerCommand('code-aster-bridge.commandBrowser.search', () =>
+      runCommandSearch(provider)
+    ),
+    vscode.commands.registerCommand('code-aster-bridge.commandBrowser.focus', () =>
+      provider.revealCommandBrowser()
+    )
+  );
+  return provider;
+}
+
+async function runCommandSearch(provider: SidebarProvider): Promise<void> {
+  // Reuse the provider's cached catalog to avoid re-querying the LSP.
+  const flat = await provider.flatCatalog();
+  if (flat.length === 0) {
+    vscode.window.showWarningMessage('Catalog is not yet available.');
+    return;
+  }
+  const items: vscode.QuickPickItem[] = flat.map((c) => ({
+    label: c.name,
+    description: c.familyLabel,
+  }));
+  const picked = await vscode.window.showQuickPick(items, {
+    placeHolder: 'Search code_aster commands by name…',
+    matchOnDescription: true,
+  });
+  if (!picked) {
+    return;
+  }
+  void vscode.commands.executeCommand('code-aster-bridge.commandBrowser.openDoc', picked.label);
+}

@@ -1,0 +1,17 @@
+# modal_modes.export
+# This file was generated using Code Aster Bridge - https://github.com/Pavlishenku/Code-Aster-Bridge
+
+# Simulation parameters
+P time_limit 300
+P memory_limit 1024
+P ncpus 1
+P mpi_nbcpu 1
+P mpi_nbnoeud 1
+
+# Input files
+F comm modal_modes.comm D 1
+F mmed mesh.med D 20
+
+# Output files
+F rmed modal_modes.rmed R 80
+F mess modal_modes.mess R 6

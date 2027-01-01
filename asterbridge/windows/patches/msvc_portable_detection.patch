@@ -1,0 +1,34 @@
+diff --git a/config/msvc.py b/config/msvc.py
+index 39e8254..b826d3a 100644
+--- a/config/msvc.py
++++ b/config/msvc.py
+@@ -703,6 +703,21 @@ def gather_intel_composer_versions(conf, versions):
+ def detect_msvc(self):
+ 	return self.setup_msvc(self.get_msvc_versions())
+ 
++@conf
++def gather_environment_version(conf, versions):
++	"""
++	Portable copy of MSVC (portable-msvc.py): neither the registry nor vswhere know it, its
++	setup_x64.bat only sets the environment, that get_msvc_version uses as it is.
++	"""
++	env = os.environ
++	ver = env.get('VCToolsVersion', '')
++	if versions or not ver or not (env.get('INCLUDE') and env.get('LIB')):
++		return
++	if env.get('VSCMD_ARG_TGT_ARCH', 'x64') != 'x64':
++		return
++	ver = '.'.join(ver.split('.')[:2])
++	versions['msvc %s' % ver] = {'x64': target_compiler(conf, 'msvc', 'amd64', ver, 'x64', '')}
++
+ @conf
+ def get_msvc_versions(self):
+ 	"""
+@@ -715,6 +730,7 @@ def get_msvc_versions(self):
+ 	self.gather_wsdk_versions(dct)
+ 	self.gather_msvc_versions(dct)
+ 	self.gather_vswhere_versions(dct)
++	self.gather_environment_version(dct)
+ 	Logs.debug('msvc: detected versions %r', list(dct.keys()))
+ 	return dct
+ 

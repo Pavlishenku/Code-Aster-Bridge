@@ -1,0 +1,26 @@
+! --------------------------------------------------------------------
+! Copyright (C) 2026 - AHD
+! This file is part of a modified version of code_aster.
+!
+! code_aster is free software: you can redistribute it and/or modify
+! it under the terms of the GNU General Public License as published by
+! the Free Software Foundation, either version 3 of the License, or
+! (at your option) any later version.
+!
+! code_aster is distributed in the hope that it will be useful,
+! but WITHOUT ANY WARRANTY; without even the implied warranty of
+! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+! GNU General Public License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with code_aster.  If not, see <http://www.gnu.org/licenses/>.
+! --------------------------------------------------------------------
+
+interface
+    subroutine surfef(raide, chmat, carael, grno, dire, resu)
+        character(len=19), intent(in) :: raide
+        character(len=8), intent(in) :: chmat, carael, resu
+        character(len=24), intent(in) :: grno
+        real(kind=8), intent(in) :: dire(3)
+    end subroutine surfef
+end interface

@@ -1,0 +1,80 @@
+# Node modules
+node_modules/
+
+# Webview build output
+webviews/viewer/dist/
+
+# Build output
+dist/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Dependency directories
+jspm_packages/
+
+# Optional npm cache directory
+.npm/
+
+# Optional eslint cache
+.eslintcache
+
+# TypeScript cache
+*.tsbuildinfo
+# Test coverage and quality reports
+coverage/
+coverage-python/
+.coverage
+reports/
+.nyc_output/
+
+# Jest cache
+jest-cache/
+jest-output/
+
+# Output of esbuild or other build tools
+*.out.js
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Env files
+.env
+.env.*
+
+# Yarn lock if tu ne veux pas le versionner
+yarn.lock
+
+# Extension quickstart
+vsc-extension-quickstart.md
+
+**/__pycache__/
+.mypy_cache/
+.ruff_cache/
+
+# Fichiers temporaires ou backup
+*.tmp
+*.swp
+*.bak
+
+# Archives
+*.zip
+*.tar.gz
+
+
+*.js.map
+
+*.vsix
+.vscode-test
+out/
+out-test/
+
+# Extension run-data created in project folders (run logs, mesh cache, etc.)
+.vs-code-aster/
+
+# Built by `nox -s bundle` (or pip install -t) for packaging and local runs.
+python/bundled/libs/

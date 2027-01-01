@@ -1,0 +1,21 @@
+--- a/run_aster/run_aster_main.py
++++ b/run_aster/run_aster_main.py
+@@ -109,7 +109,7 @@
+ import sys
+ import tempfile
+ from pathlib import Path
+-from subprocess import run
++from subprocess import list2cmdline, run
+ 
+ from .base_params import RUNASTER_PLATFORM, RUNASTER_ROOT
+ from .command_files import AUTO_START, NOINIT_START
+@@ -473,6 +473,9 @@
+                 argv_i.append(fexp)
+ 
+                 cmd = f"{run_aster} {' '.join(argv_i)}"
++                if RUNASTER_PLATFORM != "linux":
++                    # quote the paths that contain a space (user name, installation folder)
++                    cmd = list2cmdline([run_aster] + argv_i)
+                 if need_mpiexec:
+                     args_cmd = dict(
+                         mpi_nbcpu=export.get("mpi_nbcpu", 1),

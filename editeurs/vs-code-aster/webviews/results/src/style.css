@@ -1,0 +1,178 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size, 13px);
+}
+body {
+  display: flex;
+  flex-direction: column;
+}
+#bar,
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--vscode-panel-border, #8884);
+}
+.panel[hidden],
+label[hidden] {
+  display: none !important;
+}
+#bar label,
+.panel label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+#bar select,
+#bar input[type='number'],
+#bar button,
+.panel select,
+.panel input[type='number'],
+.panel input[type='text'],
+.panel button {
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, #8886);
+  font: inherit;
+  padding: 1px 4px;
+}
+#bar input[type='number'] {
+  width: 6em;
+}
+#bar button,
+.panel button {
+  cursor: pointer;
+  min-width: 2.2em;
+}
+#bar button.on {
+  border-color: var(--vscode-focusBorder, #3794ff);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#bar .sep,
+.panel .sep {
+  width: 1px;
+  height: 18px;
+  background: var(--vscode-panel-border, #8884);
+}
+#main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+#view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.tip {
+  position: absolute;
+  pointer-events: none;
+  padding: 3px 6px;
+  white-space: pre;
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  background: var(--vscode-editorHoverWidget-background, #222);
+  border: 1px solid var(--vscode-editorHoverWidget-border, #8886);
+}
+#status {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+#combos {
+  max-height: 35%;
+  overflow: auto;
+}
+#comboNote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--vscode-descriptionForeground);
+}
+#comboRows {
+  flex-basis: 100%;
+}
+.combo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 3px 0;
+}
+.combo .term {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.combo .name {
+  width: 9em;
+}
+.combo .coef {
+  width: 5em !important;
+}
+.combo .order {
+  width: 4.5em !important;
+}
+#profile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 42%;
+  min-height: 230px;
+  border-top: 1px solid var(--vscode-panel-border, #8884);
+}
+#profile[hidden] {
+  display: none;
+}
+#plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+#plot svg {
+  position: absolute;
+  inset: 0;
+}
+#chainHint {
+  color: var(--vscode-descriptionForeground);
+}
+#chainHint.error {
+  color: var(--vscode-errorForeground, #e55);
+}
+#evo {
+  position: relative;
+  height: 190px;
+  border-top: 1px solid var(--vscode-panel-border, #8884);
+}
+#evo[hidden] {
+  display: none;
+}
+#series {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.close {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  color: inherit;
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+}
